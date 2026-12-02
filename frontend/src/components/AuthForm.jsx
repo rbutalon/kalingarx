@@ -32,11 +32,12 @@ export default function AuthForm({ registering }) {
       // Refresh the CSRF cookie in case the form has been open past session expiry.
       await api.get('/session')
       await api.post(registering ? '/register' : '/login', values)
-      window.location.replace('/')
+      const destination = window.location.pathname.startsWith('/journal/') ? window.location.pathname : '/dashboard'
+      window.location.replace(destination)
     } catch (error) {
       const response = error.response
       if (response?.status === 409) {
-        window.location.replace('/')
+        window.location.replace('/dashboard')
         return
       }
       if (response?.status === 422) {
@@ -57,6 +58,9 @@ export default function AuthForm({ registering }) {
       <form onSubmit={submit}>
         <fieldset disabled={pending}>
           {registering && <Field name="name" label="Full name" autoComplete="name" errors={errors} maxLength={255} />}
+          {registering && <div className="field"><label htmlFor="role">Account type</label>
+            <select id="role" name="role" defaultValue={new URLSearchParams(window.location.search).get('role') === 'caregiver' ? 'caregiver' : 'patient'}><option value="patient">Patient</option><option value="caregiver">Family caregiver</option></select>
+          </div>}
           <Field name="email" label="Email address" type="email" autoComplete="username" spellCheck={false} maxLength={255} errors={errors} />
           <Field name="password" label="Password" type="password" autoComplete={registering ? 'new-password' : 'current-password'} errors={errors} />
           {registering
@@ -70,7 +74,7 @@ export default function AuthForm({ registering }) {
         </fieldset>
       </form>
       <p className="switch">{registering
-        ? <>Already have an account? <a href="/">Sign in</a></>
+        ? <>Already have an account? <a href="/login">Sign in</a></>
         : <>New to KalingaRx? <a href="/register">Create an account</a></>}</p>
     </>
   )
