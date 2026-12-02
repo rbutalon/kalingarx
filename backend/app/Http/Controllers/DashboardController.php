@@ -1,39 +1,32 @@
 <?php
 
 namespace App\Http\Controllers;
-use App\Models\DoseLog;
-use Illuminate\Http\Request;
+
+use App\Models\User;
+use App\Services\DoseCalendar;
+use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request)
+    public function index(User $patient, DoseCalendar $calendar)
     {
-        $user = $request->user();
+        return DB::transaction(function () use ($patient, $calendar) {
+            $medications = $patient->medications()->where('is_active', true)->orderBy('name')
+                ->with(['schedules' => fn ($query) => $query->where('is_active', true)->orderBy('scheduled_time')])->get();
+            foreach ($medications as $medication) {
+                foreach ($medication->schedules as $schedule) {
+                    $calendar->extend($medication, $schedule);
+                }
+            }
+            $today = $calendar->today()->toDateString();
 
-        // if caregiver, let them pick/default to a managed patient; if patient, it's themself
-        $patientId = $user->isPatient() ? $user->id : $request->query('patient_id', $user->patients->first()?->id);
-
-        $today = now()->toDateString();
-
-        $todaysDoses = DoseLog::with('schedule.medication')
-            ->where('patient_id', $patientId)
-            ->whereDate('due_date', $today)
-            ->orderBy('due_time')
-            ->get();
-
-        $counts = [
-            'taken' => $todaysDoses->where('status', 'taken')->count(),
-            'missed' => $todaysDoses->where('status', 'missed')->count(),
-            'pending' => $todaysDoses->where('status', 'pending')->count(),
-        ];
-
-        $upcoming = DoseLog::with('schedule.medication')
-            ->where('patient_id', $patientId)
-            ->where('due_date', '>', $today)
-            ->orderBy('due_date')->orderBy('due_time')
-            ->limit(5)
-            ->get();
-
-        return view('dashboard', compact('todaysDoses', 'counts', 'upcoming', 'patientId'));
+            return response()->json([
+                'date' => $today, 'timezone' => config('app.journal_timezone'), 'medications' => $medications,
+                'today' => $patient->doseLogs()->where('due_date', $today)->orderBy('due_time')->orderBy('id')->get(),
+                'upcoming' => $patient->doseLogs()->where('due_date', '>', $today)->orderBy('due_date')->orderBy('due_time')->limit(10)->get(),
+                'history' => $patient->doseLogs()->where(fn ($query) => $query->where('due_date', '<', $today)->orWhereNot('status', 'pending'))
+                    ->orderByDesc('due_date')->orderByDesc('due_time')->orderByDesc('id')->simplePaginate(20),
+            ])->header('Cache-Control', 'private, no-store');
+        });
     }
 }

@@ -3,35 +3,22 @@
 namespace App\Http\Controllers;
 
 use App\Models\DoseLog;
+use App\Services\DoseCalendar;
 use Illuminate\Http\Request;
 
 class DoseLogController extends Controller
 {
-    public function index(Request $request)
+    public function update(Request $request, DoseLog $dose, DoseCalendar $calendar)
     {
-        $patientId = $request->user()->isPatient() ? $request->user()->id : $request->query('patient_id');
+        $data = $request->validate(['status' => 'required|in:taken,missed']);
+        abort_if($dose->due_date > $calendar->today()->toDateString(), 422, 'This dose is scheduled for a future day.');
+        $changed = DoseLog::whereKey($dose->id)->where('status', 'pending')->update([
+            'status' => $data['status'], 'logged_at' => now(),
+        ]);
+        if (! $changed) {
+            abort_unless($dose->fresh()?->status === $data['status'], 409, 'This dose has already been updated. Refresh the journal.');
+        }
 
-        $logs = DoseLog::with('schedule.medication')
-            ->where('patient_id', $patientId)
-            ->orderByDesc('due_date')
-            ->paginate(20);
-
-        return view('dose-logs.index', compact('logs'));
-    }
-
-    public function markTaken(Request $request, DoseLog $doseLog)
-    {
-        $this->authorize('update', $doseLog);
-        $doseLog->markAsTaken($request->user());
-
-        return back()->with('success', 'Dose marked as taken.');
-    }
-
-    public function markMissed(Request $request, DoseLog $doseLog)
-    {
-        $this->authorize('update', $doseLog);
-        $doseLog->markAsMissed($request->user());
-
-        return back()->with('success', 'Dose marked as missed.');
+        return response()->noContent();
     }
 }

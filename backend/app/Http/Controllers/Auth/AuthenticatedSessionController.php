@@ -16,7 +16,7 @@ class AuthenticatedSessionController extends Controller
     public function show(Request $request): JsonResponse
     {
         return response()->json([
-            'user' => $request->user()?->only(['id', 'name', 'email']),
+            'user' => $request->user()?->only(['id', 'name', 'email', 'role']),
         ])->header('Cache-Control', 'private, no-store');
     }
 

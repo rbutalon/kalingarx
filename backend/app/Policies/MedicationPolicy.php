@@ -2,66 +2,17 @@
 
 namespace App\Policies;
 
-use App\Models\Medication;
 use App\Models\User;
-use Illuminate\Auth\Access\Response;
 
 class MedicationPolicy
 {
-    /**
-     * Determine whether the user can view any models.
-     */
-    public function viewAny(User $user): bool
+    public function manage(User $user, User $patient): bool
     {
-        return false;
+        return $user->isCaregiver() && $patient->isPatient() && $user->patients()->whereKey($patient->id)->exists();
     }
 
-    /**
-     * Determine whether the user can view the model.
-     */
-  public function view(User $user, Medication $medication): bool
-{
-    return $user->id === $medication->patient_id
-        || $user->patients->contains($medication->patient_id);
-}
-    /**
-     * Determine whether the user can create models.
-     */
-    public function create(User $user): bool
+    public function viewJournal(User $user, User $patient): bool
     {
-        return false;
-    }
-
-    /**
-     * Determine whether the user can update the model.
-     */
-   public function update(User $user, Medication $medication): bool
-{
-    return $this->view($user, $medication); // both can edit; tighten later if needed
-}
-
-    /**
-     * Determine whether the user can delete the model.
-     */
-public function delete(User $user, Medication $medication): bool
-{
-    return $user->id === $medication->patient_id
-        || $user->patients->contains($medication->patient_id);
-}
-
-    /**
-     * Determine whether the user can restore the model.
-     */
-    public function restore(User $user, Medication $medication): bool
-    {
-        return false;
-    }
-
-    /**
-     * Determine whether the user can permanently delete the model.
-     */
-    public function forceDelete(User $user, Medication $medication): bool
-    {
-        return false;
+        return ($user->isPatient() && $user->is($patient)) || $this->manage($user, $patient);
     }
 }

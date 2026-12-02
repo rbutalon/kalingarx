@@ -3,82 +3,51 @@
 namespace App\Http\Controllers;
 
 use App\Models\Medication;
+use App\Models\User;
+use App\Services\DoseCalendar;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class MedicationController extends Controller
 {
-    public function index(Request $request)
+    private function fields(Request $request): array
     {
-        $patientId = $request->user()->isPatient() ? $request->user()->id : $request->query('patient_id');
-        $medications = Medication::where('patient_id', $patientId)->latest()->paginate(10);
-
-        return view('medications.index', compact('medications'));
+        return $request->validate(['name' => 'required|string|max:255', 'dosage' => 'required|string|max:100',
+            'frequency' => 'required|string|max:100', 'notes' => 'nullable|string|max:2000']);
     }
 
-    public function create()
+    public function store(Request $request, User $patient)
     {
-        return view('medications.create');
+        return response()->json($patient->medications()->create($this->fields($request)), 201);
     }
 
-    public function store(Request $request)
+    public function update(Request $request, User $patient, Medication $medication, DoseCalendar $calendar)
     {
-        $validated = $request->validate([
-            'patient_id' => 'required|exists:users,id',
-            'name' => 'required|string|max:255',
-            'dosage' => 'required|string|max:100',
-            'frequency' => 'required|string|max:100',
-            'notes' => 'nullable|string',
-            'pill_count' => 'nullable|integer|min:0',
-            'refill_threshold' => 'nullable|integer|min:0',
-        ]);
+        $data = $this->fields($request);
+        DB::transaction(function () use ($medication, $data, $calendar) {
+            abort_unless($medication->refresh()->is_active, 404);
+            foreach ($medication->schedules()->where('is_active', true)->get() as $schedule) {
+                $calendar->extend($medication, $schedule);
+                $schedule->doseLogs()->where('status', 'pending')->where('due_date', '>=', $calendar->today()->toDateString())
+                    ->update(['medication_name' => $data['name'], 'dosage' => $data['dosage']]);
+            }
+            $medication->update($data);
+        });
 
-        $validated['added_by'] = $request->user()->id;
-
-        $medication = Medication::create($validated);
-
-        return redirect()->route('medications.show', $medication)
-            ->with('success', 'Medication added successfully.');
+        return response()->noContent();
     }
 
-    public function show(Medication $medication)
+    public function destroy(User $patient, Medication $medication, DoseCalendar $calendar)
     {
-        $this->authorize('view', $medication); // see Policy note below
-        $medication->load('schedules');
+        DB::transaction(function () use ($medication, $calendar) {
+            foreach ($medication->schedules()->where('is_active', true)->get() as $schedule) {
+                $calendar->extend($medication, $schedule);
+                $calendar->clearUpcoming($schedule);
+                $schedule->update(['is_active' => false]);
+            }
+            $medication->update(['is_active' => false]);
+        });
 
-        return view('medications.show', compact('medication'));
-    }
-
-    public function edit(Medication $medication)
-    {
-        $this->authorize('update', $medication);
-        return view('medications.edit', compact('medication'));
-    }
-
-    public function update(Request $request, Medication $medication)
-    {
-        $this->authorize('update', $medication);
-
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'dosage' => 'required|string|max:100',
-            'frequency' => 'required|string|max:100',
-            'notes' => 'nullable|string',
-            'pill_count' => 'nullable|integer|min:0',
-            'refill_threshold' => 'nullable|integer|min:0',
-            'is_active' => 'boolean',
-        ]);
-
-        $medication->update($validated);
-
-        return redirect()->route('medications.show', $medication)
-            ->with('success', 'Medication updated.');
-    }
-
-    public function destroy(Medication $medication)
-    {
-        $this->authorize('delete', $medication);
-        $medication->delete();
-
-        return redirect()->route('medications.index')->with('success', 'Medication removed.');
+        return response()->noContent();
     }
 }
