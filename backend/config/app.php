@@ -66,6 +66,7 @@ return [
     */
 
     'timezone' => 'UTC',
+    'journal_timezone' => env('JOURNAL_TIMEZONE', 'Asia/Manila'),
 
     /*
     |--------------------------------------------------------------------------
