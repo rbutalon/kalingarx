@@ -1,0 +1,77 @@
+import { useState } from 'react'
+import api from '../api/axios.js'
+
+function Field({ name, label, type = 'text', autoComplete, errors, ...props }) {
+  const error = errors[name]?.[0]
+  return (
+    <div className="field">
+      <label htmlFor={name}>{label}</label>
+      <input id={name} name={name} type={type} autoComplete={autoComplete} required
+        aria-invalid={error ? true : undefined} aria-describedby={error ? name + '-error' : undefined}
+        {...props} />
+      {error && <p id={name + '-error'} className="field-error">{error}</p>}
+    </div>
+  )
+}
+
+export default function AuthForm({ registering }) {
+  const [pending, setPending] = useState(false)
+  const [errors, setErrors] = useState({})
+  const [message, setMessage] = useState('')
+
+  async function submit(event) {
+    event.preventDefault()
+    if (pending) return
+    const form = event.currentTarget
+    const values = Object.fromEntries(new FormData(form))
+    if (registering) values.email = values.email.trim().toLowerCase()
+    setPending(true)
+    setErrors({})
+    setMessage('')
+    try {
+      // Refresh the CSRF cookie in case the form has been open past session expiry.
+      await api.get('/session')
+      await api.post(registering ? '/register' : '/login', values)
+      window.location.replace('/')
+    } catch (error) {
+      const response = error.response
+      if (response?.status === 409) {
+        window.location.replace('/')
+        return
+      }
+      if (response?.status === 422) {
+        const fields = response.data.errors || {}
+        setErrors(fields)
+        setMessage('Please check the highlighted fields.')
+        requestAnimationFrame(() => form.elements.namedItem(Object.keys(fields)[0])?.focus())
+      } else {
+        setMessage('We couldn’t complete your request. Please try again.')
+      }
+      setPending(false)
+    }
+  }
+
+  return (
+    <>
+      <p className="intro">{registering ? 'Enter your details to get started.' : 'Welcome back to your KalingaRx account.'}</p>
+      <form onSubmit={submit}>
+        <fieldset disabled={pending}>
+          {registering && <Field name="name" label="Full name" autoComplete="name" errors={errors} maxLength={255} />}
+          <Field name="email" label="Email address" type="email" autoComplete="username" spellCheck={false} maxLength={255} errors={errors} />
+          <Field name="password" label="Password" type="password" autoComplete={registering ? 'new-password' : 'current-password'} errors={errors} />
+          {registering
+            ? <Field name="password_confirmation" label="Confirm password" type="password" autoComplete="new-password" errors={errors} />
+            : <label className="remember"><input type="checkbox" name="remember" value="1" /> Keep me signed in</label>}
+          {message && <p className="field-error" role="alert">{message}</p>}
+          <button className="action" type="submit">
+            {pending ? 'Please wait…' : registering ? 'Create account' : 'Sign in'}
+            <span aria-hidden="true">→</span>
+          </button>
+        </fieldset>
+      </form>
+      <p className="switch">{registering
+        ? <>Already have an account? <a href="/">Sign in</a></>
+        : <>New to KalingaRx? <a href="/register">Create an account</a></>}</p>
+    </>
+  )
+}
