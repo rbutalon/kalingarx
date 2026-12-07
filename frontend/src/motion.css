@@ -1,57 +1,106 @@
 /* Keep all optional motion behind the user's system preference. */
 @media (prefers-reduced-motion: no-preference) {
   :root {
-    --ease-out: cubic-bezier(.2,.7,.25,1);
+    --ease-out: cubic-bezier(0.2, 0.7, 0.25, 1);
     --control-time: 140ms;
   }
 
-  .home, .spread, .journal-page, .editor {
+  .home,
+  .spread,
+  .journal-page,
+  .editor {
     animation: page-arrive 200ms var(--ease-out);
   }
 
   :where(a, button, summary, input, select, textarea, .account-icon, .status) {
-    transition: background-color var(--control-time), color var(--control-time),
-      border-color var(--control-time), box-shadow var(--control-time);
+    transition:
+      background-color var(--control-time),
+      color var(--control-time),
+      border-color var(--control-time),
+      box-shadow var(--control-time);
   }
-  :is(.primary, .quiet, .action, .button-link, .menu-trigger):active:not(:disabled) {
+  :is(.primary, .quiet, .action, .button-link, .menu-trigger):active:not(
+      :disabled
+    ) {
     translate: 0 1px;
   }
-  .rail-account summary > svg, .text-action svg, .button-link svg {
+  .rail-account summary > svg,
+  .text-action svg,
+  .button-link svg {
     transition: transform var(--control-time) var(--ease-out);
   }
   @media (hover: hover) {
-    .text-action:hover svg, .button-link:hover svg { transform: translateX(3px); }
+    .text-action:hover svg,
+    .button-link:hover svg {
+      transform: translateX(3px);
+    }
   }
 
-  .bar-account[open] .account-options { animation: menu-arrive 140ms var(--ease-out); }
-  .rail-account[open] .account-options { --menu-offset: 4px; animation: menu-arrive 140ms var(--ease-out); }
+  .bar-account[open] .account-options {
+    animation: menu-arrive 140ms var(--ease-out);
+  }
+  .rail-account[open] .account-options {
+    --menu-offset: 4px;
+    animation: menu-arrive 140ms var(--ease-out);
+  }
 
   /* Native dialog handles focus and Escape throughout opening and closing. */
   .nav-drawer {
     transform: translateX(-100%);
-    transition: transform 190ms var(--ease-out), display 190ms allow-discrete, overlay 190ms allow-discrete;
+    transition:
+      transform 190ms var(--ease-out),
+      display 190ms allow-discrete,
+      overlay 190ms allow-discrete;
   }
-  .nav-drawer[open] { transform: translateX(0); }
-  .nav-drawer:not([open]), .nav-drawer:not([open])::backdrop { pointer-events: none; }
+  .nav-drawer[open] {
+    transform: translateX(0);
+  }
+  .nav-drawer:not([open]),
+  .nav-drawer:not([open])::backdrop {
+    pointer-events: none;
+  }
   .nav-drawer::backdrop {
     opacity: 0;
-    transition: opacity 160ms ease-out, display 190ms allow-discrete, overlay 190ms allow-discrete;
+    transition:
+      opacity 160ms ease-out,
+      display 190ms allow-discrete,
+      overlay 190ms allow-discrete;
   }
-  .nav-drawer[open]::backdrop { opacity: 1; }
+  .nav-drawer[open]::backdrop {
+    opacity: 1;
+  }
   @starting-style {
-    .nav-drawer[open] { transform: translateX(-100%); }
-    .nav-drawer[open]::backdrop { opacity: 0; }
+    .nav-drawer[open] {
+      transform: translateX(-100%);
+    }
+    .nav-drawer[open]::backdrop {
+      opacity: 0;
+    }
   }
 
   /* Hash links stay native, including focus, URL history, and scroll offsets. */
-  html:has(.home) { scroll-behavior: smooth; }
+  html:has(.home) {
+    scroll-behavior: smooth;
+  }
 }
 
 @keyframes page-arrive {
-  from { opacity: .65; transform: translateY(4px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0.65;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 @keyframes menu-arrive {
-  from { opacity: 0; transform: translateY(var(--menu-offset,-4px)); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(var(--menu-offset, -4px));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }

@@ -1,59 +1,131 @@
-import { useState } from 'react'
-import api from '../api/axios.js'
-import { requestError } from '../journal/useResource.js'
+import { useState } from "react";
+import api from "../api/axios.js";
+import { requestError } from "../journal/useResource.js";
 
 export default function PasswordRecovery({ resetting }) {
-  const [busy, setBusy] = useState(false)
-  const [done, setDone] = useState(false)
-  const [error, setError] = useState('')
-  const params = new URLSearchParams(window.location.hash.slice(1))
-  const invalid = resetting && (!params.get('token') || !params.get('email'))
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  const [error, setError] = useState("");
+  const params = new URLSearchParams(window.location.hash.slice(1));
+  const invalid = resetting && (!params.get("token") || !params.get("email"));
 
   async function submit(event) {
-    event.preventDefault()
-    if (busy) return
-    const values = Object.fromEntries(new FormData(event.currentTarget))
+    event.preventDefault();
+    if (busy) return;
+    const values = Object.fromEntries(new FormData(event.currentTarget));
     if (resetting) {
-      values.token = params.get('token')
-      values.email = params.get('email')
+      values.token = params.get("token");
+      values.email = params.get("email");
     }
-    setBusy(true)
-    setError('')
+    setBusy(true);
+    setError("");
     try {
-      await api.get('/session')
-      await api.post(resetting ? '/reset-password' : '/forgot-password', values)
-      if (resetting) window.history.replaceState(null, '', '/reset-password')
-      setDone(true)
+      await api.get("/session");
+      await api.post(
+        resetting ? "/reset-password" : "/forgot-password",
+        values,
+      );
+      if (resetting) window.history.replaceState(null, "", "/reset-password");
+      setDone(true);
     } catch (failure) {
-      setError(requestError(failure))
-    } finally { setBusy(false) }
+      setError(requestError(failure));
+    } finally {
+      setBusy(false);
+    }
   }
 
-  if (done) return <>
-    <p className="intro" role="status">{resetting ? 'Password updated. Sign in with your new password.'
-      : 'If an account uses that email, you’ll receive a reset link. Check your inbox and spam folder.'}</p>
-    <a className="button-link" href="/login">Back to sign in</a>
-  </>
-  return <>
-    {invalid ? <p role="alert">This link is incomplete. Request another password reset email.</p> :
-      <form onSubmit={submit}>
-        <fieldset disabled={busy}>
-          {resetting ? <>
-            <p className="intro">Choose a new password for {params.get('email')}.</p>
-            <div className="field"><label htmlFor="new-password">New password</label>
-              <input id="new-password" name="password" required type="password" autoComplete="new-password" minLength={8} /></div>
-            <div className="field"><label htmlFor="confirm-password">Confirm new password</label>
-              <input id="confirm-password" name="password_confirmation" required type="password" autoComplete="new-password" minLength={8} /></div>
-          </> : <>
-            <p className="intro">Enter your account email to request a link. The link expires in one hour.</p>
-            <div className="field"><label htmlFor="email">Email address</label>
-              <input id="email" name="email" type="email" autoComplete="email" maxLength={255} required /></div>
-          </>}
-          {error && <p className="field-error" role="alert">{error}</p>}
-          <button className="action" type="submit">{busy ? 'Please wait…' : resetting ? 'Save new password' : 'Send reset link'}</button>
-        </fieldset>
-      </form>}
-    {resetting && <a className="recovery-link" href="/forgot-password">Request a new link</a>}
-    <p className="switch"><a href="/login">Back to sign in</a></p>
-  </>
+  if (done)
+    return (
+      <>
+        <p className="intro" role="status">
+          {resetting
+            ? "Password updated. Sign in with your new password."
+            : "If an account uses that email, you’ll receive a reset link. Check your inbox and spam folder."}
+        </p>
+        <a className="button-link" href="/login">
+          Back to sign in
+        </a>
+      </>
+    );
+  return (
+    <>
+      {invalid ? (
+        <p role="alert">
+          This link is incomplete. Request another password reset email.
+        </p>
+      ) : (
+        <form onSubmit={submit}>
+          <fieldset disabled={busy}>
+            {resetting ? (
+              <>
+                <p className="intro">
+                  Choose a new password for {params.get("email")}.
+                </p>
+                <div className="field">
+                  <label htmlFor="new-password">New password</label>
+                  <input
+                    id="new-password"
+                    name="password"
+                    required
+                    type="password"
+                    autoComplete="new-password"
+                    minLength={8}
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="confirm-password">Confirm new password</label>
+                  <input
+                    id="confirm-password"
+                    name="password_confirmation"
+                    required
+                    type="password"
+                    autoComplete="new-password"
+                    minLength={8}
+                  />
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="intro">
+                  Enter your account email to request a link. The link expires
+                  in one hour.
+                </p>
+                <div className="field">
+                  <label htmlFor="email">Email address</label>
+                  <input
+                    id="email"
+                    name="email"
+                    type="email"
+                    autoComplete="email"
+                    maxLength={255}
+                    required
+                  />
+                </div>
+              </>
+            )}
+            {error && (
+              <p className="field-error" role="alert">
+                {error}
+              </p>
+            )}
+            <button className="action" type="submit">
+              {busy
+                ? "Please wait…"
+                : resetting
+                  ? "Save new password"
+                  : "Send reset link"}
+            </button>
+          </fieldset>
+        </form>
+      )}
+      {resetting && (
+        <a className="recovery-link" href="/forgot-password">
+          Request a new link
+        </a>
+      )}
+      <p className="switch">
+        <a href="/login">Back to sign in</a>
+      </p>
+    </>
+  );
 }

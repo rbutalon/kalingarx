@@ -5,10 +5,10 @@ use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
-use App\Http\Controllers\CareTeamController;
-use App\Http\Controllers\CareRequestController;
-use App\Http\Controllers\CaregiverVerificationController;
 use App\Http\Controllers\CalendarController;
+use App\Http\Controllers\CaregiverVerificationController;
+use App\Http\Controllers\CareRequestController;
+use App\Http\Controllers\CareTeamController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DoseLogController;
 use App\Http\Controllers\MedicationController;
@@ -17,10 +17,9 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
-// The React client uses the same CSRF-protected session as the web routes.
+// React shares the web session and CSRF protection.
 Route::middleware('web')->group(function () {
-    Route::get('verify-caregiver/{user}/{hash}', [CaregiverVerificationController::class, 'verify'])
-        ->name('caregiver.verify')->middleware(['signed:relative', 'throttle:20,1']);
+    // Authentication: session, registration, sign-in, recovery, and sign-out.
     Route::get('session', [AuthenticatedSessionController::class, 'show']);
 
     Route::middleware('guest')->group(function () {
@@ -31,33 +30,53 @@ Route::middleware('web')->group(function () {
     });
 
     Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])->middleware('auth');
+
+    // Caregiver verification: the signed email link also works before sign-in.
+    Route::get('verify-caregiver/{user}/{hash}', [CaregiverVerificationController::class, 'verify'])
+        ->name('caregiver.verify')->middleware(['signed:relative', 'throttle:20,1']);
+
     Route::middleware('auth')->scopeBindings()->group(function () {
+        // Account settings.
         Route::patch('profile', [ProfileController::class, 'update']);
         Route::put('password', [PasswordController::class, 'update']);
-        Route::get('care-team', [CareTeamController::class, 'index']);
-        Route::get('calendar', CalendarController::class);
-        Route::get('notifications', [NotificationController::class, 'index']);
-        Route::put('notifications/preferences', [NotificationController::class, 'preferences']);
-        Route::patch('notifications/read-all', [NotificationController::class, 'readAll']);
-        Route::patch('notifications/{id}/read', [NotificationController::class, 'read'])->whereNumber('id');
-        Route::post('caregiver/verification', [CaregiverVerificationController::class, 'resend'])->middleware('throttle:3,1');
-        Route::get('care-team/search', [CareRequestController::class, 'search'])->middleware('throttle:45,1');
-        Route::get('care-team/requests', [CareRequestController::class, 'index']);
-        Route::patch('care-team/requests/{id}', [CareRequestController::class, 'accept'])->whereNumber('id');
-        Route::delete('care-team/requests/{id}', [CareRequestController::class, 'dismiss'])->whereNumber('id');
-        Route::post('care-team', [CareRequestController::class, 'store'])->middleware('throttle:15,1');
-        Route::delete('care-team/{member}', [CareTeamController::class, 'destroy'])->whereNumber('member');
-        Route::patch('doses/{dose}', [DoseLogController::class, 'update'])->can('update', 'dose');
-        Route::get('patients/{patient}/journal', [DashboardController::class, 'index'])->can('view-journal', 'patient');
-        Route::get('patients/{patient}/medications', [MedicationController::class, 'index'])->can('view-journal', 'patient');
-        Route::get('patients/{patient}/medications/{medication}', [MedicationController::class, 'show'])->can('view-journal', 'patient');
-        Route::prefix('patients/{patient}/medications')->middleware('can:manage-journal,patient')->group(function () {
-            Route::post('/', [MedicationController::class, 'store']);
-            Route::patch('{medication}', [MedicationController::class, 'update']);
-            Route::delete('{medication}', [MedicationController::class, 'destroy']);
-            Route::post('{medication}/schedules', [MedicationScheduleController::class, 'store']);
-            Route::patch('{medication}/schedules/{schedule}', [MedicationScheduleController::class, 'update']);
-            Route::delete('{medication}/schedules/{schedule}', [MedicationScheduleController::class, 'destroy']);
+
+        // Notifications: inbox, preferences, and read status.
+        Route::prefix('notifications')->controller(NotificationController::class)->group(function () {
+            Route::get('/', 'index');
+            Route::put('preferences', 'preferences');
+            Route::patch('read-all', 'readAll');
+            Route::patch('{id}/read', 'read')->whereNumber('id');
         });
+
+        // Care team: verification, connection requests, and linked members.
+        Route::post('caregiver/verification', [CaregiverVerificationController::class, 'resend'])->middleware('throttle:3,1');
+        Route::prefix('care-team')->controller(CareRequestController::class)->group(function () {
+            Route::get('search', 'search')->middleware('throttle:45,1');
+            Route::get('requests', 'index');
+            Route::patch('requests/{id}', 'accept')->whereNumber('id');
+            Route::delete('requests/{id}', 'dismiss')->whereNumber('id');
+            Route::post('/', 'store')->middleware('throttle:15,1');
+        });
+        Route::apiResource('care-team', CareTeamController::class)
+            ->only(['index', 'destroy'])
+            ->parameters(['care-team' => 'member'])
+            ->whereNumber('member');
+
+        // Journal views: patient dashboard and calendar.
+        Route::get('patients/{patient}/journal', [DashboardController::class, 'index'])->can('view-journal', 'patient');
+        Route::get('calendar', CalendarController::class);
+
+        // Dose recording: only the owning patient can update a dose.
+        Route::apiResource('doses', DoseLogController::class)
+            ->only('update')
+            ->middleware('can:update,dose');
+
+        // Medications and schedules: separate read/write access, scoped to their parents.
+        Route::apiResource('patients.medications', MedicationController::class)
+            ->middlewareFor(['index', 'show'], 'can:view-journal,patient')
+            ->middlewareFor(['store', 'update', 'destroy'], 'can:manage-journal,patient');
+        Route::apiResource('patients.medications.schedules', MedicationScheduleController::class)
+            ->only(['store', 'update', 'destroy'])
+            ->middleware('can:manage-journal,patient');
     });
 });

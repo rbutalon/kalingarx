@@ -1,7 +1,7 @@
-import axios from 'axios'
+import axios from "axios";
 
 export default axios.create({
-  baseURL: '/api',
+  baseURL: "/api",
   timeout: 10000,
-  headers: { Accept: 'application/json' },
-})
+  headers: { Accept: "application/json" },
+});
