@@ -3,6 +3,9 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
+use App\Notifications\JournalPasswordReset;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
@@ -11,6 +14,35 @@ use Tests\TestCase;
 class PasswordResetTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_journal_recovery_uses_the_frontend_and_a_single_use_token(): void
+    {
+        $user = User::factory()->create();
+        $this->postJson('/api/forgot-password', ['email' => 'unknown@example.test'])->assertStatus(202);
+        $this->postJson('/api/forgot-password', ['email' => $user->email])->assertStatus(202);
+        $messages = Mail::mailer('array')->getSymfonyTransport()->messages();
+        $this->assertCount(1, $messages);
+        $body = $messages->first()->getOriginalMessage()->getTextBody();
+        $this->assertStringContainsString(config('app.frontend_url').'/reset-password#', $body);
+        preg_match('/#token=([a-z0-9]+)/', $body, $match);
+        $fields = ['token' => $match[1], 'email' => $user->email, 'password' => 'updated-password', 'password_confirmation' => 'updated-password'];
+        $this->postJson('/api/reset-password', $fields)->assertNoContent();
+        $this->assertTrue(Hash::check('updated-password', $user->fresh()->password));
+        $this->postJson('/api/reset-password', $fields)->assertUnprocessable();
+    }
+
+    public function test_expired_journal_link_is_rejected(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create();
+        $this->postJson('/api/forgot-password', ['email' => $user->email])->assertStatus(202);
+        $link = Notification::sent($user, JournalPasswordReset::class)->sole();
+        $this->travel(61)->minutes();
+        $this->postJson('/api/reset-password', [
+            'token' => $link->token, 'email' => $user->email,
+            'password' => 'updated-password', 'password_confirmation' => 'updated-password',
+        ])->assertUnprocessable();
+    }
 
     public function test_reset_password_link_screen_can_be_rendered(): void
     {

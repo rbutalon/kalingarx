@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import api from './api/axios.js'
 import AuthForm from './components/AuthForm.jsx'
+import PasswordRecovery from './components/PasswordRecovery.jsx'
 import Home from './components/Home.jsx'
 import { PublicNav } from './components/SiteNav.jsx'
 import Journal from './journal/Journal.jsx'
@@ -12,7 +13,8 @@ export default function App() {
   const path = window.location.pathname.replace(/\/$/, '')
   const registering = path === '/register'
   const home = path === ''
-  const title = home ? 'Medication journal' : registering ? 'Create an account' : 'Sign in'
+  const recovery = path === '/forgot-password' || path === '/reset-password'
+  const title = home ? 'Medication journal' : registering ? 'Create an account' : recovery ? 'Reset password' : 'Sign in'
   useEffect(() => {
     const controller = new AbortController()
     api.get('/session', { signal: controller.signal })
@@ -39,7 +41,8 @@ export default function App() {
           <div className="blister" aria-hidden="true">{Array.from({length:8},(_,i) => <span key={i} />)}</div>
         </aside>
         <section className="account-panel" aria-labelledby="page-title"><h1 id="page-title">{title}</h1>
-          {session.state === 'error' ? <><p role="alert">We couldn’t connect to KalingaRx.</p><button className="action" onClick={() => window.location.reload()}>Try again</button></> : <AuthForm registering={registering} />}
+          {session.state === 'error' ? <><p role="alert">We couldn’t connect to KalingaRx.</p><button className="action" onClick={() => window.location.reload()}>Try again</button></>
+            : recovery ? <PasswordRecovery resetting={path === '/reset-password'} /> : <AuthForm registering={registering} />}
         </section>
       </main>}
     <footer className="public-footer"><span>KalingaRx</span><a href={session.user ? '/dashboard' : '/login'}>{session.user ? 'Open your dashboard' : 'Sign in to your journal'} <span aria-hidden="true">→</span></a></footer>

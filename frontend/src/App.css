@@ -30,6 +30,7 @@
 .action { width: 100%; min-height: 3.2rem; display: flex; align-items: center; justify-content: space-between; margin-top: 1rem; padding: .7rem 1.2rem; border: 0; border-radius: .35rem; background: var(--forest); color: white; font-weight: 650; font-size: 1.05rem; }
 .action:hover:enabled { background: #15392e; }
 .action span { font-size: 1.35rem; }
+.recovery-link { display: inline-flex; min-height: 44px; align-items: center; font-weight: 600; margin-top: .4rem; }
 .switch { color: var(--muted); border-top: 1px solid var(--line); padding-top: 1.25rem; margin-top: 1.5rem; }
 .switch a { font-weight: 650; display: inline-block; padding-block: .3rem; }
 .account-details { border-block: 1px solid var(--line); padding-block: 1.35rem; margin-bottom: 1.5rem; }

@@ -73,6 +73,7 @@ export default function AuthForm({ registering }) {
           </button>
         </fieldset>
       </form>
+      {!registering && <a className="recovery-link" href="/forgot-password">Forgot password?</a>}
       <p className="switch">{registering
         ? <>Already have an account? <a href="/login">Sign in</a></>
         : <>New to KalingaRx? <a href="/register">Create an account</a></>}</p>
