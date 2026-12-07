@@ -1,0 +1,19 @@
+.dose-calendar { margin-top: 1.4rem; }
+.dose-calendar h2 { font-size: 1.75rem; margin: 0; }
+.calendar-layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 1.5rem; margin-top: 1rem; }
+.calendar-toolbar { display: flex; align-items: center; justify-content: space-between; }
+.calendar-toolbar button { font-size: 1.25rem; }
+.calendar-grid { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 2px; }
+.calendar-grid .weekday { color: var(--muted); text-align: center; padding-block: .75rem .35rem; }
+.calendar-grid button { position: relative; min-height: 44px; padding: .35rem 0; color: var(--forest); background: transparent; border: 1px solid transparent; border-radius: .4rem; }
+.calendar-grid button:hover { background: var(--sage); }
+.calendar-grid button[aria-current=date] { border-color: var(--forest); }
+.calendar-grid button[aria-pressed=true] { color: white; background: var(--forest); }
+.calendar-grid i { position: absolute; bottom: 4px; left: calc(50% - 2px); width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.calendar-agenda { border-left: 1px solid var(--rule); padding-left: 1.3rem; }
+.calendar-agenda h3 { margin-block: .5rem .8rem; }
+.calendar-status { color: var(--muted); text-transform: capitalize; }
+@media (max-width: 920px) {
+  .calendar-layout { grid-template-columns: 1fr; }
+  .calendar-agenda { border-left: 0; border-top: 1px solid var(--rule); padding: .75rem 0 0; }
+}

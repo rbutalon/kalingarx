@@ -1,4 +1,6 @@
 const paths = {
+  bell: 'M5 10a7 7 0 0 1 14 0c0 3 1 5 2 7H3c1-2 2-4 2-7ZM9.5 20a3 3 0 0 0 5 0',
+  plan: 'M6 2h8l4 4v16H6z M14 2v5h4 M9 11h6 M9 15h6 M9 18h4',
   overview: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
   medication: 'M4.5 19.5a6 6 0 0 1 0-8.5l6.5-6.5a6 6 0 0 1 8.5 8.5L13 19.5a6 6 0 0 1-8.5 0ZM8 8l8 8',
   history: 'M3 11a9 9 0 1 1 2 7 M3 4v7h7 M12 7v5l3 2',

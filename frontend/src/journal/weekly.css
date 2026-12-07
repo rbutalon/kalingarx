@@ -1,0 +1,20 @@
+.weekly .section-heading { margin-bottom: .7rem; }
+.weekly h2 { margin: 0; }
+.weekly .quiet { font-size: 1rem; min-width: 44px; }
+.weekly .quiet:disabled { cursor: default; opacity: .6; }
+.week-totals { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+.week-days { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: .5rem; margin: 1rem 0 .7rem; }
+.week-days button {
+  display: grid; justify-items: center; gap: .3rem; background: var(--paper); color: var(--forest);
+  border: 1px solid var(--rule); border-radius: .55rem; padding: .8rem .1rem; overflow-wrap: anywhere;
+}
+.week-days button:hover { background: var(--sage); }
+.week-days button[aria-pressed=true] { background: var(--forest); color: white; }
+.week-days strong { font: 1.7rem Georgia,serif; }
+.week-days span { font-variant-numeric: tabular-nums; }
+.day-review { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
+@media (max-width: 590px) {
+  .week-days { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .weekly .buttons { gap: .35rem; }
+  .weekly .quiet { padding-inline: .55rem; }
+}

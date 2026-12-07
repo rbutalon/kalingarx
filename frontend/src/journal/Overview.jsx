@@ -1,20 +1,48 @@
 import Icon from '../components/Icon.jsx'
 import Doses from './Doses.jsx'
-import { dateLabel } from './format.js'
+import PatientCalendar from './PatientCalendar.jsx'
+import { dateLabel, timeLabel } from './format.js'
 import { useState } from 'react'
 
-export default function Overview({ data, patient, refresh }) {
+function summaryCopy(doses, patient, name) {
+  const pending = doses.filter(dose => dose.status === 'pending')
+  if (!patient) {
+    let detail = 'No doses are scheduled for today.'
+    if (pending.length) detail = pending.length + (pending.length === 1 ? ' dose is' : ' doses are') + ' awaiting a record today.'
+    else if (doses.length) detail = 'Every scheduled dose has a record today.'
+    return { heading: name + '’s journal', detail }
+  }
+  if (pending.length) {
+    const dose = pending[0]
+    return { heading: 'Next to record', detail: [dose.medication_name, dose.dosage, 'Scheduled ' + timeLabel(dose.due_time)].join(' · ') }
+  }
+  return {
+    heading: doses.length ? 'Today’s doses are recorded' : 'No doses scheduled today',
+    detail: 'Review your medication plan or explore upcoming dates below.',
+  }
+}
+
+export default function Overview({ data, subject, patient, hasCaregiver, refresh }) {
   const [showAll, setShowAll] = useState(false)
   const counts = Object.fromEntries(['pending','taken','missed'].map(status => [status, data.today.filter(dose => dose.status === status).length]))
+  const { heading, detail } = summaryCopy(data.today, patient, subject.name)
+  const connect = patient && !hasCaregiver
+  const recordAction = patient ? 'My medications' : 'Manage medications'
   return <div className="overview">
     <section className="summary-panel" aria-label="Today’s dose summary">
       <div className="summary-copy"><div className="summary-date"><Icon name="calendar" size={17} />
         <time dateTime={data.date}>{dateLabel(data.date)}</time><span>· {data.timezone}</span></div>
-        <h2>{data.today.length} {data.today.length === 1 ? 'dose' : 'doses'} scheduled today</h2>
+        <h2>{heading}</h2>
+        <p className="summary-detail">{detail}</p>
         <div className="tally">{Object.entries(counts).map(([status, count]) => <span key={status}><i className={status} aria-hidden="true" /><b>{count}</b> {status}</span>)}</div>
       </div>
       <div className="summary-art" aria-hidden="true"><div className="blister">{Array.from({length:8},(_,index) => <span key={index} />)}</div></div>
     </section>
+    <nav className="journal-shortcuts" aria-label="Dashboard actions">
+      <a href={connect ? '/journal/care-team' : '/journal/medications'}><Icon name={connect ? 'team' : 'medication'} />
+        {connect ? 'Connect a caregiver' : recordAction}<Icon name="arrow" size={16} /></a>
+      <a href={'/plans/' + subject.id}><Icon name="plan" />Printable plan<Icon name="arrow" size={16} /></a>
+    </nav>
     <div className="agenda-grid">
       <section className="agenda-panel"><div className="panel-heading"><Icon name="clock" /><h2>Today’s schedule</h2></div>
         <Doses rows={data.today} patient={patient} refresh={refresh} timezone={data.timezone} empty="No doses scheduled for today." />
@@ -28,5 +56,6 @@ export default function Overview({ data, patient, refresh }) {
         {data.upcoming.length === 0 && <a className="text-action" href="/journal/medications">View medication records <Icon name="arrow" size={16} /></a>}
       </section>
     </div>
+    {patient && <PatientCalendar today={data.date} todaysDoses={data.today} />}
   </div>
 }

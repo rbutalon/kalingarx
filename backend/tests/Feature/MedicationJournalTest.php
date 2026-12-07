@@ -33,8 +33,9 @@ class MedicationJournalTest extends TestCase
     {
         $this->getJson($this->base.'/journal')->assertUnauthorized();
         $this->actingAs($this->carer)->getJson($this->base.'/journal')->assertForbidden();
-        $this->postJson('/api/care-team', ['email' => $this->patient->email])->assertForbidden();
-        $this->actingAs($this->patient)->postJson('/api/care-team', ['email' => $this->carer->email])->assertNoContent();
+        $this->postJson('/api/care-team', ['email' => $this->patient->email])->assertStatus(202);
+        $this->getJson($this->base.'/journal')->assertForbidden();
+        $this->actingAs($this->patient)->patchJson('/api/care-team/requests/'.\App\Models\CareRequest::firstOrFail()->id)->assertNoContent();
         $this->postJson($this->base.'/medications', $this->med)->assertForbidden();
         $this->actingAs($this->carer)->getJson('/api/care-team')->assertJsonPath('0.id', $this->patient->id);
         $this->getJson($this->base.'/journal')->assertOk();
@@ -45,6 +46,40 @@ class MedicationJournalTest extends TestCase
         $this->actingAs($this->patient)->deleteJson('/api/care-team/'.$this->carer->id)->assertNoContent();
         $this->actingAs($this->carer)->patchJson($this->base.'/medications/'.$medId, $this->med)->assertForbidden();
         $this->getJson($this->base.'/journal')->assertForbidden();
+    }
+
+    public function test_weekly_review_includes_empty_days_and_only_the_selected_patients_records(): void
+    {
+        $this->patient->caregivers()->attach($this->carer);
+        $id = $this->actingAs($this->carer)->postJson($this->base.'/medications', $this->med)->json('id');
+        $this->postJson($this->base.'/medications/'.$id.'/schedules', [
+            'scheduled_time' => '08:15', 'days_of_week' => [], 'start_date' => '2026-12-02', 'end_date' => null,
+        ])->assertCreated();
+        $this->travel(2)->days();
+        $url = $this->base.'/journal?through=';
+        $this->getJson($url.'today')->assertOk()->assertJsonCount(7, 'week')
+            ->assertJsonCount(0, 'week.3.doses')->assertJsonPath('week.4.date', '2026-12-02')
+            ->assertJsonPath('week.6.doses.0.status', 'pending');
+        $this->actingAs($this->patient)->patchJson('/api/doses/'.DoseLog::firstOrFail()->id, ['status' => 'missed'])->assertNoContent();
+        $this->getJson($url.'2026-12-02')->assertJsonPath('week.6.doses.0.status', 'missed');
+        $this->getJson($url.'2026-12-05')->assertUnprocessable();
+        $this->actingAs(User::factory()->create())->getJson($url.'today')->assertForbidden();
+    }
+
+    public function test_monthly_calendar_shows_own_dose_records_and_projects_future_recurrences(): void
+    {
+        $this->patient->caregivers()->attach($this->carer);
+        $id = $this->actingAs($this->carer)->postJson($this->base.'/medications', $this->med)->json('id');
+        $this->postJson($this->base.'/medications/'.$id.'/schedules', [
+            'scheduled_time' => '08:15', 'days_of_week' => ['wed'], 'start_date' => '2026-12-02', 'end_date' => '2027-01-15',
+        ])->assertCreated();
+        $this->getJson('/api/calendar?month=2027-01')->assertForbidden();
+        $this->actingAs($this->patient)->patchJson('/api/doses/'.DoseLog::firstOrFail()->id, ['status' => 'taken'])->assertNoContent();
+        $this->getJson('/api/calendar?month=2026-12')->assertOk()->assertJsonCount(5)->assertJsonPath('0.status', 'taken');
+        $this->getJson('/api/calendar?month=2027-01')->assertOk()->assertJsonCount(2)
+            ->assertJsonPath('0.due_date', '2027-01-06')->assertJsonPath('1.due_date', '2027-01-13');
+        $this->getJson('/api/calendar?month=2027-13')->assertUnprocessable();
+        $this->actingAs(User::factory()->create(['role' => 'patient']))->getJson('/api/calendar?month=2026-12')->assertExactJson([]);
     }
 
     public function test_recurring_schedule_edits_and_removal_keep_dose_history(): void
