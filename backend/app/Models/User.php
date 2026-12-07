@@ -14,10 +14,13 @@ class User extends Authenticatable
 
     protected $fillable = ['name', 'email', 'password', 'role', 'phone'];
     protected $hidden = ['password', 'remember_token'];
+    public const REMINDER_WINDOWS = [5, 15, 30, 60];
+
+    protected $attributes = ['email_alerts' => true, 'reminder_window' => 15];
 
     protected function casts(): array
     {
-        return ['email_verified_at' => 'datetime', 'password' => 'hashed'];
+        return ['email_verified_at' => 'datetime', 'password' => 'hashed', 'email_alerts' => 'boolean'];
     }
 
     // If this user is a caregiver: patients they manage
@@ -42,6 +45,12 @@ class User extends Authenticatable
     public function doseLogs()
     {
         return $this->hasMany(DoseLog::class, 'patient_id');
+    }
+
+    public function activeMedications()
+    {
+        return $this->medications()->where('is_active', true)->orderBy('name')
+            ->with(['schedules' => fn ($query) => $query->where('is_active', true)->orderBy('scheduled_time')]);
     }
 
     public function isCaregiver(): bool
