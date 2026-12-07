@@ -3,6 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Models\CareRequest;
+use App\Notifications\VerifyCaregiverEmail;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,7 +36,16 @@ class ProfileController extends Controller
             $request->user()->email_verified_at = null;
         }
 
-        $request->user()->save();
+        $user = $request->user();
+        DB::transaction(function () use ($user) {
+            $user->save();
+            if ($user->wasChanged('email')) {
+                CareRequest::where($user->isPatient() ? 'patient_id' : 'caregiver_id', $user->id)->delete();
+                if ($user->isCaregiver()) {
+                    $user->notify((new VerifyCaregiverEmail)->afterCommit());
+                }
+            }
+        });
 
         if ($request->is('api/*')) {
             return response()->json($request->user()->only(['id', 'name', 'email', 'role']));

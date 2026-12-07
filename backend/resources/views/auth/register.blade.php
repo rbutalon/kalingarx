@@ -11,6 +11,15 @@
 
         <!-- Email Address -->
         <div class="mt-4">
+            <x-input-label for="role" value="Account type" />
+            <select name="role" id="role" class="mt-1 block w-full rounded-md border-gray-300">
+                <option value="patient" @selected(old('role') === 'patient')>Patient</option>
+                <option value="caregiver" @selected(old('role') === 'caregiver')>Family caregiver</option>
+            </select>
+            <x-input-error :messages="$errors->get('role')" class="mt-2" />
+        </div>
+
+        <div class="mt-4">
             <x-input-label for="email" :value="__('Email')" />
             <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email')" required autocomplete="username" />
             <x-input-error :messages="$errors->get('email')" class="mt-2" />
