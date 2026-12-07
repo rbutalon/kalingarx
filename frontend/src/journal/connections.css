@@ -1,0 +1,15 @@
+.care-connect, .request-sheet { overflow-wrap: anywhere; }
+.care-connect p, .request-sheet p { line-height: 1.55; max-width: 58ch; }
+.care-connect p[role=status]:not(:empty) { margin-top: .8rem; }
+.care-connect button, .request-sheet button { min-height: 48px; }
+.care-search { display: block; margin: 1rem 0 .5rem; font-weight: 600; max-width: 32rem; }
+.care-results { list-style: none; max-width: 32rem; margin: .5rem 0 0; padding: 0; }
+.care-results button { display: grid; gap: .2rem; width: 100%; padding: .7rem 1rem; text-align: left; color: var(--forest); border: 1px solid var(--rule); background: var(--paper); border-radius: .4rem; }
+.care-results li + li, .connection-choice p + p { margin-top: .5rem; }
+.care-results span { color: var(--muted); }
+.request-sheet { border-left: .32rem solid var(--forest); margin-bottom: 1.2rem; }
+.request-sheet article { padding: .75rem 0; }
+.request-sheet article + article { border-top: 1px solid var(--rule); }
+.request-sheet .buttons, .connection-choice .buttons { margin-top: .8rem; }
+.request-sheet button { white-space: normal; overflow-wrap: anywhere; }
+.decision-notice:not(:empty) { margin: 0 0 1rem; padding: .8rem 1rem; background: var(--sage); color: var(--forest); border-radius: .45rem; }

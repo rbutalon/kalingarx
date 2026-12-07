@@ -10,6 +10,7 @@ export function requestError(error) {
   if (response?.status === 403) return 'You no longer have access to this journal.'
   if (response?.status === 404) return 'This record is no longer available.'
   if (response?.status === 422) return Object.values(response.data.errors || {}).flat().join(' ') || response.data.message
+  if (response?.status === 429) return 'Too many attempts. Please try again in a minute.'
   if (response?.status === 409) return response.data.message
   return 'We couldn’t complete your request. Please try again.'
 }
