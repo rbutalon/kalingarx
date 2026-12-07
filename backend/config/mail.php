@@ -14,7 +14,7 @@ return [
     |
     */
 
-    'default' => env('MAIL_MAILER', 'log'),
+    'default' => env('MAIL_MAILER', env('BREVO_API_KEY') ? 'brevo' : 'log'),
 
     /*
     |--------------------------------------------------------------------------
@@ -36,6 +36,16 @@ return [
     */
 
     'mailers' => [
+
+        'brevo' => [
+            'transport' => 'brevo',
+            'key' => env('BREVO_API_KEY'),
+            'timeout' => (int) (env('BREVO_REQUEST_TIMEOUT_SECONDS') ?: 10),
+            'from' => [
+                'address' => env('BREVO_SENDER_EMAIL'),
+                'name' => env('BREVO_SENDER_NAME') ?: 'KalingaRx',
+            ],
+        ],
 
         'smtp' => [
             'transport' => 'smtp',
