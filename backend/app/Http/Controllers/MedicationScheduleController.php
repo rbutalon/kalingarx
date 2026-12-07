@@ -7,27 +7,22 @@ use App\Models\Medication;
 use App\Models\MedicationSchedule;
 use App\Models\User;
 use App\Services\DoseCalendar;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class MedicationScheduleController extends Controller
 {
-    private function fields(Request $request): array
+    public function store(Request $request, User $patient, Medication $medication, DoseCalendar $calendar): JsonResponse
     {
-        return $request->validate(['scheduled_time' => 'required|date_format:H:i', 'days_of_week' => 'present|array|max:7',
-            'days_of_week.*' => 'distinct|in:mon,tue,wed,thu,fri,sat,sun', 'start_date' => 'required|date_format:Y-m-d',
-            'end_date' => 'present|nullable|date_format:Y-m-d|after_or_equal:start_date']);
-    }
-
-    public function store(Request $request, User $patient, Medication $medication, DoseCalendar $calendar)
-    {
-        $data = $this->fields($request);
+        $validated = $this->validateSchedule($request);
         $request->validate(['start_date' => 'after_or_equal:'.$calendar->today()->toDateString()]);
 
-        return DB::transaction(function () use ($medication, $data, $calendar, $patient) {
+        return DB::transaction(function () use ($medication, $validated, $calendar, $patient) {
             abort_unless($medication->refresh()->is_active, 404);
-            $schedule = $medication->schedules()->create($data);
+            $schedule = $medication->schedules()->create($validated);
             $calendar->extend($medication, $schedule);
             JournalAlert::deliver($patient, $patient->id, 'schedule-added-'.$schedule->id, 'plan',
                 'Schedule added', 'Your caregiver added a dose time for '.$medication->name.'.');
@@ -36,18 +31,19 @@ class MedicationScheduleController extends Controller
         });
     }
 
-    public function update(Request $request, User $patient, Medication $medication, MedicationSchedule $schedule, DoseCalendar $calendar)
+    public function update(Request $request, User $patient, Medication $medication, MedicationSchedule $schedule, DoseCalendar $calendar): Response
     {
-        $data = $this->fields($request);
-        DB::transaction(function () use ($medication, $schedule, $data, $calendar, $patient) {
+        $validated = $this->validateSchedule($request);
+        DB::transaction(function () use ($medication, $schedule, $validated, $calendar, $patient) {
             abort_unless($schedule->refresh()->is_active, 404);
-            if (! $schedule->fill($data)->isDirty()) {
+            if (! $schedule->fill($validated)->isDirty()) {
                 return;
             }
+            // save elapsed doses before replacing pending dates.
             $schedule->refresh();
             $calendar->extend($medication, $schedule);
             $calendar->clearUpcoming($schedule);
-            $schedule->update($data);
+            $schedule->update($validated);
             $calendar->extend($medication, $schedule);
             JournalAlert::deliver($patient, $patient->id, (string) Str::uuid(), 'plan',
                 'Schedule updated', 'Your caregiver changed the schedule for '.$medication->name.'.');
@@ -56,7 +52,7 @@ class MedicationScheduleController extends Controller
         return response()->noContent();
     }
 
-    public function destroy(User $patient, Medication $medication, MedicationSchedule $schedule, DoseCalendar $calendar)
+    public function destroy(User $patient, Medication $medication, MedicationSchedule $schedule, DoseCalendar $calendar): Response
     {
         DB::transaction(function () use ($medication, $schedule, $calendar, $patient) {
             abort_unless($schedule->refresh()->is_active, 404);
@@ -68,5 +64,16 @@ class MedicationScheduleController extends Controller
         });
 
         return response()->noContent();
+    }
+
+    private function validateSchedule(Request $request): array
+    {
+        return $request->validate([
+            'scheduled_time' => 'required|date_format:H:i',
+            'days_of_week' => 'present|array|max:7',
+            'days_of_week.*' => 'distinct|in:mon,tue,wed,thu,fri,sat,sun',
+            'start_date' => 'required|date_format:Y-m-d',
+            'end_date' => 'present|nullable|date_format:Y-m-d|after_or_equal:start_date',
+        ]);
     }
 }

@@ -17,9 +17,9 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
-// React shares the web session and CSRF protection.
+// react shares the web session and csrf protection.
 Route::middleware('web')->group(function () {
-    // Authentication: session, registration, sign-in, recovery, and sign-out.
+    // authentication: session, registration, sign-in, recovery, and sign-out.
     Route::get('session', [AuthenticatedSessionController::class, 'show']);
 
     Route::middleware('guest')->group(function () {
@@ -31,16 +31,16 @@ Route::middleware('web')->group(function () {
 
     Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])->middleware('auth');
 
-    // Caregiver verification: the signed email link also works before sign-in.
+    // caregiver verification: the signed email link also works before sign-in.
     Route::get('verify-caregiver/{user}/{hash}', [CaregiverVerificationController::class, 'verify'])
         ->name('caregiver.verify')->middleware(['signed:relative', 'throttle:20,1']);
 
     Route::middleware('auth')->scopeBindings()->group(function () {
-        // Account settings.
+        // account settings.
         Route::patch('profile', [ProfileController::class, 'update']);
         Route::put('password', [PasswordController::class, 'update']);
 
-        // Notifications: inbox, preferences, and read status.
+        // notifications: inbox, preferences, and read status.
         Route::prefix('notifications')->controller(NotificationController::class)->group(function () {
             Route::get('/', 'index');
             Route::put('preferences', 'preferences');
@@ -48,7 +48,7 @@ Route::middleware('web')->group(function () {
             Route::patch('{id}/read', 'read')->whereNumber('id');
         });
 
-        // Care team: verification, connection requests, and linked members.
+        // care team: verification, connection requests, and linked members.
         Route::post('caregiver/verification', [CaregiverVerificationController::class, 'resend'])->middleware('throttle:3,1');
         Route::prefix('care-team')->controller(CareRequestController::class)->group(function () {
             Route::get('search', 'search')->middleware('throttle:45,1');
@@ -62,16 +62,16 @@ Route::middleware('web')->group(function () {
             ->parameters(['care-team' => 'member'])
             ->whereNumber('member');
 
-        // Journal views: patient dashboard and calendar.
+        // journal views: patient dashboard and calendar.
         Route::get('patients/{patient}/journal', [DashboardController::class, 'index'])->can('view-journal', 'patient');
         Route::get('calendar', CalendarController::class);
 
-        // Dose recording: only the owning patient can update a dose.
+        // dose recording: only the owning patient can update a dose.
         Route::apiResource('doses', DoseLogController::class)
             ->only('update')
             ->middleware('can:update,dose');
 
-        // Medications and schedules: separate read/write access, scoped to their parents.
+        // medications and schedules: separate read/write access, scoped to their parents.
         Route::apiResource('patients.medications', MedicationController::class)
             ->middlewareFor(['index', 'show'], 'can:view-journal,patient')
             ->middlewareFor(['store', 'update', 'destroy'], 'can:manage-journal,patient');
