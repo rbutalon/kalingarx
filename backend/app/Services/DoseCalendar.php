@@ -6,6 +6,7 @@ use App\Models\DoseLog;
 use App\Models\Medication;
 use App\Models\MedicationSchedule;
 use Carbon\CarbonImmutable;
+use Generator;
 
 class DoseCalendar
 {
@@ -31,10 +32,7 @@ class DoseCalendar
         }
         $rows = [];
         $now = now();
-        for ($day = $start; $day->lte($last); $day = $day->addDay()) {
-            if ($schedule->days_of_week && ! in_array(strtolower($day->format('D')), $schedule->days_of_week, true)) {
-                continue;
-            }
+        foreach ($this->dates($schedule, $start, $last) as $day) {
             $rows[] = [
                 'schedule_id' => $schedule->id, 'patient_id' => $medication->patient_id,
                 'due_date' => $day->toDateString(), 'due_time' => $schedule->scheduled_time,
@@ -56,5 +54,16 @@ class DoseCalendar
     {
         $schedule->doseLogs()->where('status', 'pending')->where('due_date', '>=', $this->today()->toDateString())->delete();
         $schedule->update(['generated_until' => $this->today()->subDay()->toDateString()]);
+    }
+
+    public function dates(MedicationSchedule $schedule, CarbonImmutable $from, CarbonImmutable $through): Generator
+    {
+        $start = $from->max(CarbonImmutable::parse($schedule->start_date, $from->timezone));
+        $end = $schedule->end_date ? $through->min(CarbonImmutable::parse($schedule->end_date, $from->timezone)) : $through;
+        for ($day = $start; $day->lte($end); $day = $day->addDay()) {
+            if (! $schedule->days_of_week || in_array(strtolower($day->format('D')), $schedule->days_of_week, true)) {
+                yield $day;
+            }
+        }
     }
 }
