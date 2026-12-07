@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Rules\PasswordInput;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -12,13 +13,13 @@ use Illuminate\Validation\Rules\Password;
 class PasswordController extends Controller
 {
     /**
-     * Update the user's password.
+     * update the user's password.
      */
     public function update(Request $request): RedirectResponse|Response
     {
         $validated = $request->validateWithBag('updatePassword', [
-            'current_password' => ['required', 'current_password'],
-            'password' => ['required', Password::defaults(), 'confirmed'],
+            'current_password' => ['bail', 'required', 'string', new PasswordInput(4096), 'current_password'],
+            'password' => ['bail', 'required', 'string', new PasswordInput, 'confirmed', Password::defaults()],
         ]);
 
         $request->user()->update([

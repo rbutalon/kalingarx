@@ -10,7 +10,7 @@ function CaregiverSearch({ saved }) {
   const [choice, setChoice] = useState(null);
   const prefix = query.trim().toLowerCase();
   useEffect(() => {
-    if (prefix.length < 3 || choice) return;
+    if (prefix.length < 3 || prefix.length > 254 || choice) return;
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
@@ -146,6 +146,7 @@ export function ConnectPanel({ patient, verified, email, refresh }) {
           <JournalForm
             url="/caregiver/verification"
             label="Resend verification email"
+            cooldown={60}
             onSaved={() =>
               saved(
                 "Verification email requested. Check your inbox and spam folder.",

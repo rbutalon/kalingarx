@@ -1,13 +1,16 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import api from "../api/axios.js";
 import { requestError } from "./useResource.js";
 
 import { dateLabel, timeLabel } from "./format.js";
 
 function DoseRow({ dose, patient, refresh, showDate, timezone }) {
+  const submitting = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function record(status) {
+    if (submitting.current || !patient || dose.status !== "pending") return;
+    submitting.current = true;
     setBusy(true);
     setError("");
     try {
@@ -16,6 +19,7 @@ function DoseRow({ dose, patient, refresh, showDate, timezone }) {
     } catch (failure) {
       setError(requestError(failure));
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   }

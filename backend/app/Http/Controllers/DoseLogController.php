@@ -13,7 +13,7 @@ class DoseLogController extends Controller
 {
     public function update(Request $request, DoseLog $dose, DoseCalendar $calendar): Response
     {
-        $validated = $request->validate(['status' => 'required|in:taken,missed']);
+        $validated = $request->validate(['status' => 'bail|required|string|in:taken,missed']);
         abort_if($dose->due_date > $calendar->today()->toDateString(), 422, 'This dose is scheduled for a future day.');
         DB::transaction(function () use ($dose, $validated) {
             $status = $validated['status'];

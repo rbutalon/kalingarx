@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Notifications\VerifyCaregiverEmail;
+use App\Rules\PasswordInput;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,7 +19,7 @@ use Illuminate\View\View;
 class RegisteredUserController extends Controller
 {
     /**
-     * Display the registration view.
+     * display the registration view.
      */
     public function create(): View
     {
@@ -26,17 +27,21 @@ class RegisteredUserController extends Controller
     }
 
     /**
-     * Handle an incoming registration request.
+     * handle an incoming registration request.
      *
      * @throws ValidationException
      */
     public function store(Request $request): RedirectResponse|Response
     {
+        if (is_string($request->input('email'))) {
+            $request->merge(['email' => strtolower(trim($request->input('email')))]);
+        }
+
         $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'role' => ['sometimes', 'required', 'in:patient,caregiver'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
+            'name' => ['bail', 'required', 'string', 'max:255'],
+            'role' => ['bail', 'sometimes', 'required', 'string', 'in:patient,caregiver'],
+            'email' => ['bail', 'required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
+            'password' => ['bail', 'required', 'string', new PasswordInput, 'confirmed', Rules\Password::defaults()],
         ]);
 
         $user = User::create([

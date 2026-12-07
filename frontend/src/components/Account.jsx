@@ -17,12 +17,16 @@ export default function Account({ user, settings, onProfileSaved }) {
             label="Update password"
             onSaved={() => setNotice("Password updated.")}
           >
+            <p className="explain">
+              Use at least 8 characters for your new password.
+            </p>
             <label>
               Current password
               <input
                 type="password"
                 name="current_password"
                 autoComplete="current-password"
+                maxLength={4096}
                 required
               />
             </label>
@@ -32,6 +36,8 @@ export default function Account({ user, settings, onProfileSaved }) {
                 type="password"
                 name="password"
                 autoComplete="new-password"
+                minLength={8}
+                maxLength={72}
                 required
               />
             </label>
@@ -41,6 +47,8 @@ export default function Account({ user, settings, onProfileSaved }) {
                 type="password"
                 name="password_confirmation"
                 autoComplete="new-password"
+                minLength={8}
+                maxLength={72}
                 required
               />
             </label>

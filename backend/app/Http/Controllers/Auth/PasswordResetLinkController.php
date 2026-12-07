@@ -14,7 +14,7 @@ use Illuminate\View\View;
 class PasswordResetLinkController extends Controller
 {
     /**
-     * Display the password reset link request view.
+     * display the password reset link request view.
      */
     public function create(): View
     {
@@ -22,33 +22,30 @@ class PasswordResetLinkController extends Controller
     }
 
     /**
-     * Handle an incoming password reset link request.
+     * handle an incoming password reset link request.
      *
      * @throws ValidationException
      */
     public function store(Request $request): RedirectResponse|Response
     {
+        if (is_string($request->input('email'))) {
+            $request->merge(['email' => strtolower(trim($request->input('email')))]);
+        }
+
         $request->validate([
-            'email' => ['required', 'string', 'email', 'max:255'],
+            'email' => ['bail', 'required', 'string', 'email', 'max:255'],
         ]);
 
         if ($request->is('api/*')) {
-            Password::sendResetLink(['email' => strtolower($request->input('email'))],
+            Password::sendResetLink($request->only('email'),
                 fn ($user, $token) => $user->notify(new JournalPasswordReset($token)));
 
             return response()->noContent(202);
         }
 
-        // We will send the password reset link to this user. Once we have attempted
-        // to send the link, we will examine the response then see the message we
-        // need to show to the user. Finally, we'll send out a proper response.
-        $status = Password::sendResetLink(
-            $request->only('email')
-        );
+        Password::sendResetLink($request->only('email'));
 
-        return $status == Password::RESET_LINK_SENT
-                    ? back()->with('status', __($status))
-                    : back()->withInput($request->only('email'))
-                        ->withErrors(['email' => __($status)]);
+        // use the same response whether or not the account exists.
+        return back()->with('status', 'If an account uses that email, you will receive a password reset link.');
     }
 }

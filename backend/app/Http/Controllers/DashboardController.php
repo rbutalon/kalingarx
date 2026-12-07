@@ -32,8 +32,8 @@ class DashboardController extends Controller
         }
 
         $validated = $request->validate([
-            'page' => 'sometimes|integer|min:1|max:1000000',
-            'through' => 'sometimes|date_format:Y-m-d|after_or_equal:1900-01-07|before_or_equal:'.$today->toDateString(),
+            'page' => 'bail|sometimes|integer|min:1|max:1000000',
+            'through' => 'bail|sometimes|string|date_format:Y-m-d|after_or_equal:1900-01-07|before_or_equal:'.$today->toDateString(),
         ]);
 
         // generate missing doses and read the journal in the same transaction.

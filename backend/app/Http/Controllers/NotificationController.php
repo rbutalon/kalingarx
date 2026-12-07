@@ -13,7 +13,7 @@ class NotificationController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $request->validate(['page' => 'sometimes|integer|min:1|max:1000000']);
+        $request->validate(['page' => 'bail|sometimes|integer|min:1|max:1000000']);
         $user = $request->user();
         $inbox = JournalAlert::visibleTo($user);
 
@@ -45,8 +45,8 @@ class NotificationController extends Controller
     {
         $user = $request->user();
         $validated = $request->validate([
-            'email_enabled' => 'required_without:reminder_window|boolean',
-            'reminder_window' => ['sometimes', 'required', 'integer', Rule::in(User::REMINDER_WINDOWS)],
+            'email_enabled' => 'bail|required_without:reminder_window|boolean',
+            'reminder_window' => ['bail', 'sometimes', 'required', 'integer', Rule::in(User::REMINDER_WINDOWS)],
         ]);
         if (isset($validated['reminder_window'])) {
             abort_unless($user->isPatient(), 403);

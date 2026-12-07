@@ -69,11 +69,11 @@ class MedicationScheduleController extends Controller
     private function validateSchedule(Request $request): array
     {
         return $request->validate([
-            'scheduled_time' => 'required|date_format:H:i',
-            'days_of_week' => 'present|array|max:7',
-            'days_of_week.*' => 'distinct|in:mon,tue,wed,thu,fri,sat,sun',
-            'start_date' => 'required|date_format:Y-m-d',
-            'end_date' => 'present|nullable|date_format:Y-m-d|after_or_equal:start_date',
+            'scheduled_time' => 'bail|required|string|date_format:H:i',
+            'days_of_week' => 'bail|present|array|list|max:7',
+            'days_of_week.*' => 'bail|required|string|distinct|in:mon,tue,wed,thu,fri,sat,sun',
+            'start_date' => 'bail|required|string|date_format:Y-m-d',
+            'end_date' => 'bail|present|nullable|string|date_format:Y-m-d|after_or_equal:start_date',
         ]);
     }
 }

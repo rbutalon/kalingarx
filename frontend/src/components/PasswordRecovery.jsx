@@ -1,22 +1,33 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import api from "../api/axios.js";
 import { requestError } from "../journal/useResource.js";
+import {
+  clearFormErrors,
+  showFieldErrors,
+  validateForm,
+  validResetLink,
+} from "../validation.js";
 
 export default function PasswordRecovery({ resetting }) {
+  const submitting = useRef(false);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState("");
+  const [rejected, setRejected] = useState(false);
   const params = new URLSearchParams(window.location.hash.slice(1));
-  const invalid = resetting && (!params.get("token") || !params.get("email"));
+  const invalid = resetting && (rejected || !validResetLink(params));
 
   async function submit(event) {
     event.preventDefault();
-    if (busy) return;
-    const values = Object.fromEntries(new FormData(event.currentTarget));
+    if (submitting.current || invalid) return;
+    const form = event.currentTarget;
+    if (!validateForm(form)) return;
+    const values = Object.fromEntries(new FormData(form));
     if (resetting) {
       values.token = params.get("token");
-      values.email = params.get("email");
+      values.email = params.get("email").trim().toLowerCase();
     }
+    submitting.current = true;
     setBusy(true);
     setError("");
     try {
@@ -29,7 +40,10 @@ export default function PasswordRecovery({ resetting }) {
       setDone(true);
     } catch (failure) {
       setError(requestError(failure));
+      showFieldErrors(form, failure.response?.data?.errors);
+      if (resetting && failure.response?.data?.errors?.token) setRejected(true);
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   }
@@ -51,10 +65,17 @@ export default function PasswordRecovery({ resetting }) {
     <>
       {invalid ? (
         <p role="alert">
-          This link is incomplete. Request another password reset email.
+          This link is invalid or expired. Request another password reset email.
         </p>
       ) : (
-        <form onSubmit={submit}>
+        <form
+          noValidate
+          onSubmit={submit}
+          onInput={(event) => {
+            clearFormErrors(event.currentTarget);
+            setError("");
+          }}
+        >
           <fieldset disabled={busy}>
             {resetting ? (
               <>
@@ -70,6 +91,7 @@ export default function PasswordRecovery({ resetting }) {
                     type="password"
                     autoComplete="new-password"
                     minLength={8}
+                    maxLength={72}
                   />
                 </div>
                 <div className="field">
@@ -81,6 +103,7 @@ export default function PasswordRecovery({ resetting }) {
                     type="password"
                     autoComplete="new-password"
                     minLength={8}
+                    maxLength={72}
                   />
                 </div>
               </>

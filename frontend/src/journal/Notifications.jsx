@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Icon from "../components/Icon.jsx";
 import api from "../api/axios.js";
 import { requestError } from "./useResource.js";
@@ -45,10 +45,13 @@ export function NotificationBell({ unread, pending, current, refresh }) {
 }
 
 export default function Notifications({ inbox, page, changePage, caregiver }) {
+  const submitting = useRef(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [feedback, setFeedback] = useState("");
   async function read(id) {
+    if (submitting.current) return;
+    submitting.current = true;
     setPending(true);
     setError("");
     try {
@@ -59,14 +62,22 @@ export default function Notifications({ inbox, page, changePage, caregiver }) {
     } catch (failure) {
       setError(requestError(failure));
     } finally {
+      submitting.current = false;
       setPending(false);
     }
   }
   async function savePreference(input) {
+    if (submitting.current) return;
     const email = input.type === "checkbox";
     const values = email
       ? { email_enabled: input.checked }
       : { reminder_window: Number(input.value) };
+    if (!email && !inbox.data.window_options.includes(values.reminder_window)) {
+      input.value = inbox.data.reminder_window;
+      setError("Choose one of the available reminder times.");
+      return;
+    }
+    submitting.current = true;
     setPending(true);
     setError("");
     setFeedback("");
@@ -79,6 +90,7 @@ export default function Notifications({ inbox, page, changePage, caregiver }) {
       else input.value = inbox.data.reminder_window;
       setError(requestError(failure));
     } finally {
+      submitting.current = false;
       setPending(false);
     }
   }

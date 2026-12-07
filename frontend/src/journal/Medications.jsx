@@ -46,6 +46,7 @@ function MedicationFields({ record = {} }) {
   );
 }
 function ScheduleForm({ record, url, today, onSaved }) {
+  const [start, setStart] = useState(record?.start_date || today);
   function prepare(fields) {
     return {
       ...Object.fromEntries(fields),
@@ -77,7 +78,9 @@ function ScheduleForm({ record, url, today, onSaved }) {
           name="start_date"
           required
           min={record ? undefined : today}
-          defaultValue={record?.start_date || today}
+          max="9999-12-31"
+          value={start}
+          onChange={(event) => setStart(event.target.value)}
         />
       </label>
       <label>
@@ -85,6 +88,8 @@ function ScheduleForm({ record, url, today, onSaved }) {
         <input
           type="date"
           name="end_date"
+          min={start}
+          max="9999-12-31"
           defaultValue={record?.end_date || ""}
         />
       </label>

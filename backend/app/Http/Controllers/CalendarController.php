@@ -15,7 +15,7 @@ class CalendarController extends Controller
         $patient = $request->user();
         abort_unless($patient->isPatient(), 403);
 
-        $validated = $request->validate(['month' => ['required', 'date_format:Y-m']]);
+        $validated = $request->validate(['month' => ['bail', 'required', 'string', 'date_format:Y-m']]);
         $today = $calendar->today();
         $start = CarbonImmutable::parse($validated['month'].'-01', $today->timezone);
         $end = $start->endOfMonth();

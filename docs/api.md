@@ -25,6 +25,8 @@ A caregiver could send this example to `POST /api/patients/12/medications`. Use 
 
 A schedule requires a 24-hour time, start date, end date or null, and an array of weekdays from `mon` through `sun`. An empty array repeats daily. Set both dates to the same day for a single occurrence. Use today or a future start date when creating a schedule.
 
+Weekdays must be a list of distinct strings, with at most seven entries. Edits may retain or correct a historical start date. The generation cursor preserves elapsed dose records and rebuilds pending upcoming occurrences.
+
 ```json
 {"scheduled_time":"08:30","days_of_week":["mon","wed"],"start_date":"2027-01-04","end_date":null}
 ```
@@ -34,7 +36,7 @@ A schedule requires a 24-hour time, start date, end date or null, and an array o
 | Method and path | Purpose and input |
 | --- | --- |
 | GET /session | Returns `user` with ID, name, email and role, or null |
-| POST /register | Name, lowercase email, password, password_confirmation, and role (`patient` or `caregiver`). Starts a session, returns 201 |
+| POST /register | Name, email, password, password_confirmation, and role (`patient` or `caregiver`). Email is trimmed and lowercased. Starts a session, returns 201 |
 | POST /login · POST /logout | Sign in with email and password, or end the session. Returns 204 |
 | POST /forgot-password | Submit email. Returns 202 for any valid email. Existing accounts receive a queued reset link subject to throttling |
 | POST /reset-password | Submit token, email, password and password_confirmation. Returns 204 on success or 422 for invalid input or an expired token |
@@ -45,7 +47,7 @@ A schedule requires a 24-hour time, start date, end date or null, and an array o
 | GET /care-team/requests | Lists the current account's incoming and outgoing pending requests and its email verification status |
 | PATCH /care-team/requests/{id} · DELETE /care-team/requests/{id} | Recipient accepts, or either participant dismisses a pending request |
 | DELETE /care-team/{member} | Either member ends an established connection |
-| POST /caregiver/verification | Signed-in caregiver requests another verification email |
+| POST /caregiver/verification | Signed-in caregiver requests another verification email, limited to once per minute |
 | GET /verify-caregiver/{user}/{hash} | Time-limited signed link from verification email, redirects to Care team |
 | GET /patients/{patient}/journal?page=1 | Returns the journal date, timezone, active medications, today's doses, upcoming doses and paginated history |
 | GET /calendar?month=2027-01 | Patient's own month, with past records and projected doses from active schedules |
@@ -56,3 +58,9 @@ A schedule requires a 24-hour time, start date, end date or null, and an array o
 | GET /patients/{patient}/journal?through=today | Includes seven daily lists of doses in week. Specify a YYYY-MM-DD end date through today to review earlier weeks |
 
 For form errors, HTTP 422 contains a message and field-level errors. HTTP 401 means sign-in is required, 403 means the account lacks access, and 404 means a record is unavailable in that scope. HTTP 409 covers conflicting dose updates, 419 an expired CSRF token, and 429 throttled requests. The printable HTML view is at `/plans/{patient}` and enforces the journal's read policy.
+
+New passwords need at least eight characters, matching confirmation, and at most 72 UTF-8 bytes. Existing passwords are accepted up to 4096 bytes when checking login, the current password, or account deletion. Password fields reject null characters. Recovery tokens must be 64 lowercase hexadecimal characters; the password broker also checks the account, expiration, and whether the token has already been used.
+
+Registration allows five attempts per minute per IP, login twenty (in addition to its existing five failed attempts per email/IP), password recovery five, and reset submission ten. Verification resend allows one request per minute per signed-in account. Password changes, profile updates, password confirmation, and account deletion allow five attempts per minute. API and Blade routes share limits for equivalent actions; different actions use separate counters. HTTP 429 includes `Retry-After`.
+
+See [validation changes](validation.md) for the frontend checks, security fixes, and regression coverage.

@@ -49,7 +49,7 @@ class CareRequestController extends Controller
         $patient = $request->user();
         abort_unless($patient->isPatient(), 403);
 
-        $validated = $request->validate(['q' => 'required|string|min:3|max:254']);
+        $validated = $request->validate(['q' => 'bail|required|string|min:3|max:254']);
         $prefix = strtolower($validated['q']);
         $caregivers = User::where('role', 'caregiver')->whereNotNull('email_verified_at')
             ->whereRaw('substr(lower(email), 1, length(?)) = ?', [$prefix, $prefix])
@@ -79,7 +79,7 @@ class CareRequestController extends Controller
             $email = $patient->email;
         } else {
             abort_unless($user->hasVerifiedEmail(), 403, 'Verify your caregiver email first.');
-            $validated = $request->validate(['email' => 'required|email|max:255']);
+            $validated = $request->validate(['email' => 'bail|required|string|email|max:255']);
             $email = strtolower($validated['email']);
             $patient = User::where('role', 'patient')->where('email', $email)->first();
             $caregiver = $user;
@@ -145,8 +145,8 @@ class CareRequestController extends Controller
     private function findCaregiver(Request $request): User
     {
         $validated = $request->validate([
-            'caregiver_id' => 'required_without:email|integer',
-            'email' => 'required_without:caregiver_id|email|max:255',
+            'caregiver_id' => 'bail|required_without:email|integer|min:1',
+            'email' => 'bail|required_without:caregiver_id|string|email|max:255',
         ]);
         $query = User::where('role', 'caregiver')->whereNotNull('email_verified_at');
 

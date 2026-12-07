@@ -1,5 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import api from "../api/axios.js";
+import { requestError } from "../journal/useResource.js";
+import { clearFormErrors, showFieldErrors, validateForm } from "../validation.js";
 
 function Field({ name, label, type = "text", autoComplete, errors, ...props }) {
   const error = errors[name]?.[0];
@@ -26,21 +28,23 @@ function Field({ name, label, type = "text", autoComplete, errors, ...props }) {
 }
 
 export default function AuthForm({ registering }) {
+  const submitting = useRef(false);
   const [pending, setPending] = useState(false);
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState("");
 
   async function submit(event) {
     event.preventDefault();
-    if (pending) return;
+    if (submitting.current) return;
     const form = event.currentTarget;
+    if (!validateForm(form)) return;
     const values = Object.fromEntries(new FormData(form));
-    if (registering) values.email = values.email.trim().toLowerCase();
+    submitting.current = true;
     setPending(true);
     setErrors({});
     setMessage("");
     try {
-      // Refresh the CSRF cookie in case the form has been open past session expiry.
+      // refresh csrf before submitting a form that may have been left open.
       await api.get("/session");
       await api.post(registering ? "/register" : "/login", values);
       const destination = window.location.pathname.startsWith("/journal/")
@@ -57,12 +61,11 @@ export default function AuthForm({ registering }) {
         const fields = response.data.errors || {};
         setErrors(fields);
         setMessage("Please check the highlighted fields.");
-        requestAnimationFrame(() =>
-          form.elements.namedItem(Object.keys(fields)[0])?.focus(),
-        );
+        showFieldErrors(form, fields);
       } else {
-        setMessage("We couldn’t complete your request. Please try again.");
+        setMessage(requestError(error));
       }
+      submitting.current = false;
       setPending(false);
     }
   }
@@ -74,7 +77,15 @@ export default function AuthForm({ registering }) {
           ? "Enter your details to get started."
           : "Welcome back to your KalingaRx account."}
       </p>
-      <form onSubmit={submit}>
+      <form
+        noValidate
+        onSubmit={submit}
+        onInput={(event) => {
+          clearFormErrors(event.currentTarget);
+          setErrors({});
+          setMessage("");
+        }}
+      >
         <fieldset disabled={pending}>
           {registering && (
             <Field
@@ -91,6 +102,7 @@ export default function AuthForm({ registering }) {
               <select
                 id="role"
                 name="role"
+                required
                 defaultValue={
                   new URLSearchParams(window.location.search).get("role") ===
                   "caregiver"
@@ -117,6 +129,8 @@ export default function AuthForm({ registering }) {
             label="Password"
             type="password"
             autoComplete={registering ? "new-password" : "current-password"}
+            minLength={registering ? 8 : undefined}
+            maxLength={registering ? 72 : 4096}
             errors={errors}
           />
           {registering ? (
@@ -125,6 +139,8 @@ export default function AuthForm({ registering }) {
               label="Confirm password"
               type="password"
               autoComplete="new-password"
+              minLength={8}
+              maxLength={72}
               errors={errors}
             />
           ) : (

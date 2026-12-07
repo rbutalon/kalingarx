@@ -21,7 +21,7 @@ class AuthenticatedSessionController extends Controller
     }
 
     /**
-     * Display the login view.
+     * display the login view.
      */
     public function create(): View
     {
@@ -29,7 +29,7 @@ class AuthenticatedSessionController extends Controller
     }
 
     /**
-     * Handle an incoming authentication request.
+     * handle an incoming authentication request.
      */
     public function store(LoginRequest $request): RedirectResponse|Response
     {
@@ -45,7 +45,7 @@ class AuthenticatedSessionController extends Controller
     }
 
     /**
-     * Destroy an authenticated session.
+     * destroy an authenticated session.
      */
     public function destroy(Request $request): RedirectResponse|Response
     {

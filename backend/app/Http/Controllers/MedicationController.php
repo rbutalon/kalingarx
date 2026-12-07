@@ -88,10 +88,10 @@ class MedicationController extends Controller
     private function validateMedication(Request $request): array
     {
         return $request->validate([
-            'name' => 'required|string|max:255',
-            'dosage' => 'required|string|max:100',
-            'frequency' => 'required|string|max:100',
-            'notes' => 'nullable|string|max:2000',
+            'name' => 'bail|required|string|max:255',
+            'dosage' => 'bail|required|string|max:100',
+            'frequency' => 'bail|required|string|max:100',
+            'notes' => 'bail|nullable|string|max:2000',
         ]);
     }
 }
