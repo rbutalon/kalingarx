@@ -47,6 +47,7 @@ class DashboardController extends Controller
             }
 
             $week = [];
+
             if (isset($validated['through'])) {
                 $end = CarbonImmutable::parse($validated['through'], $today->timezone);
                 $week = $this->weeklyDoses($patient, $end);

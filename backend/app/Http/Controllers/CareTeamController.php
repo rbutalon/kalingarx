@@ -23,6 +23,7 @@ class CareTeamController extends Controller
         $user = $request->user();
         $patient = $user->isPatient() ? $user : $user->patients()->findOrFail($member);
         $caregiverId = $user->isPatient() ? $member : $user->id;
+
         DB::transaction(function () use ($patient, $caregiverId) {
             $patient->caregivers()->detach($caregiverId);
             // remove access and its notifications together.

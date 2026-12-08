@@ -15,6 +15,7 @@ class CaregiverVerificationController extends Controller
     {
         $user = $request->user();
         abort_unless($user->isCaregiver(), 403);
+
         if (! $user->hasVerifiedEmail()) {
             $user->notify(new VerifyCaregiverEmail);
         }
@@ -25,6 +26,7 @@ class CaregiverVerificationController extends Controller
     public function verify(User $user, string $hash): RedirectResponse
     {
         abort_unless($user->isCaregiver() && hash_equals(sha1($user->email), $hash), 403);
+
         if (! $user->hasVerifiedEmail() && $user->markEmailAsVerified()) {
             event(new Verified($user));
         }

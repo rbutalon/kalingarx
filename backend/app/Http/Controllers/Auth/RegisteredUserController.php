@@ -52,6 +52,7 @@ class RegisteredUserController extends Controller
         ]);
 
         event(new Registered($user));
+
         if ($user->isCaregiver()) {
             $user->notify(new VerifyCaregiverEmail);
         }

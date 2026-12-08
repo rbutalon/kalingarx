@@ -25,6 +25,7 @@ class CareRequestController extends Controller
         $entries = $requests->map(function (CareRequest $careRequest) use ($user, $isPatient) {
             // outgoing caregiver requests only reveal the email they entered.
             $name = $careRequest->patient_email;
+
             if ($isPatient) {
                 $name = $careRequest->caregiver->name;
             } elseif ($careRequest->from_patient) {
@@ -103,6 +104,7 @@ class CareRequestController extends Controller
             }
 
             $recipient = $careRequest->from_patient ? $caregiver : $patient;
+
             if ($shouldNotify && $recipient?->email_alerts) {
                 $recipient->notify(new CareRequestReceived($careRequest->id));
             }
@@ -122,9 +124,14 @@ class CareRequestController extends Controller
 
             $patient = $careRequest->patient;
             $patient->caregivers()->syncWithoutDetaching([$caregiver->id]);
+
             JournalAlert::deliver(
-                $caregiver, $patient->id, 'access-'.$careRequest->id, 'access',
-                'Care team connected', 'You can now open the journal for '.$patient->name.'.',
+                $caregiver,
+                $patient->id,
+                'access-'.$careRequest->id,
+                'access',
+                'Care team connected',
+                'You can now open the journal for '.$patient->name.'.'
             );
             $careRequest->delete();
         }, 3);

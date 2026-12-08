@@ -54,7 +54,10 @@ class NewPasswordController extends Controller
                 ])->save();
 
                 if (config('session.driver') === 'database') {
-                    DB::connection(config('session.connection'))->table(config('session.table'))->where('user_id', $user->id)->delete();
+                    DB::connection(config('session.connection'))
+                        ->table(config('session.table'))
+                        ->where('user_id', $user->id)
+                        ->delete();
                 }
                 event(new PasswordReset($user));
             }

@@ -40,8 +40,10 @@ class ProfileController extends Controller
 
         DB::transaction(function () use ($user) {
             $user->save();
+
             if ($user->wasChanged('email')) {
                 CareRequest::where($user->isPatient() ? 'patient_id' : 'caregiver_id', $user->id)->delete();
+
                 if ($user->isCaregiver()) {
                     $user->notify((new VerifyCaregiverEmail)->afterCommit());
                 }

@@ -29,14 +29,19 @@ class NotificationController extends Controller
     public function read(Request $request, int $id): Response
     {
         $alert = JournalAlert::visibleTo($request->user())->findOrFail($id);
-        JournalAlert::visibleTo($request->user())->whereKey($alert->id)->whereNull('read_at')->update(['read_at' => now()]);
+        JournalAlert::visibleTo($request->user())
+            ->whereKey($alert->id)
+            ->whereNull('read_at')
+            ->update(['read_at' => now()]);
 
         return response()->noContent();
     }
 
     public function readAll(Request $request): Response
     {
-        JournalAlert::visibleTo($request->user())->whereNull('read_at')->update(['read_at' => now()]);
+        JournalAlert::visibleTo($request->user())
+            ->whereNull('read_at')
+            ->update(['read_at' => now()]);
 
         return response()->noContent();
     }
@@ -48,10 +53,12 @@ class NotificationController extends Controller
             'email_enabled' => 'bail|required_without:reminder_window|boolean',
             'reminder_window' => ['bail', 'sometimes', 'required', 'integer', Rule::in(User::REMINDER_WINDOWS)],
         ]);
+
         if (isset($validated['reminder_window'])) {
             abort_unless($user->isPatient(), 403);
             $user->reminder_window = (int) $validated['reminder_window'];
         }
+
         if (isset($validated['email_enabled'])) {
             $user->email_alerts = $request->boolean('email_enabled');
         }

@@ -34,8 +34,12 @@ class CalendarController extends Controller
         return response()->json($entries)->header('Cache-Control', 'private, no-store');
     }
 
-    private function futureEntries(User $patient, DoseCalendar $calendar, CarbonImmutable $from, CarbonImmutable $end): array
-    {
+    private function futureEntries(
+        User $patient,
+        DoseCalendar $calendar,
+        CarbonImmutable $from,
+        CarbonImmutable $end
+    ): array {
         $entries = [];
 
         foreach ($patient->activeMedications()->get() as $medication) {
