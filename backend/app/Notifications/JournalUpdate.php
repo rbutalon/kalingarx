@@ -33,10 +33,10 @@ class JournalUpdate extends Notification implements ShouldQueue
     public function toMail(User $user): MailMessage
     {
         return (new MailMessage)
+            ->view(['html' => 'mail.notice', 'text' => 'mail.notice-text'])
+            ->greeting('Your journal has an update')
             ->subject('You have a KalingaRx journal update')
-            ->greeting('Hello,')
             ->line('There is a new update in your medication journal. Sign in to view the details.')
-            ->action('View notifications', rtrim(config('app.frontend_url'), '/').'/journal/notifications')
-            ->salutation('KalingaRx');
+            ->action('View notifications', rtrim(config('app.frontend_url'), '/').'/journal/notifications');
     }
 }

@@ -30,8 +30,11 @@ class CareRequestReceived extends Notification implements ShouldQueue
 
     public function toMail(User $user): MailMessage
     {
-        return (new MailMessage)->subject('Review your KalingaRx care team request')
-            ->line('A care team request is waiting for your decision.')
+        return (new MailMessage)
+            ->view(['html' => 'mail.notice', 'text' => 'mail.notice-text'])
+            ->greeting('Care team request')
+            ->subject('Review your KalingaRx care team request')
+            ->line('Someone wants to connect with you on KalingaRx. Review the request and accept only if you recognize them.')
             ->action('Review request', rtrim(config('app.frontend_url'), '/').'/dashboard');
     }
 }
