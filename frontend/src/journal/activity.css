@@ -9,19 +9,6 @@
 .page-heading .workspace-title {
   margin: 0;
 }
-.page-heading .subject-picker {
-  display: grid;
-  gap: 0.25rem;
-  max-width: 100%;
-  font-size: 0.88rem;
-  color: var(--muted);
-}
-.page-heading .subject-picker select {
-  width: auto;
-  max-width: min(22rem, 100%);
-  margin: 0;
-  font-size: 1rem;
-}
 .notification-bell {
   position: relative;
   display: inline-grid;
@@ -261,9 +248,6 @@
   .page-heading {
     align-items: start;
     flex-direction: column;
-  }
-  .page-heading .subject-picker {
-    width: 100%;
   }
   .journal-shortcuts {
     display: grid;

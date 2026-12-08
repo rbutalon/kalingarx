@@ -1,0 +1,149 @@
+.patient-current,
+.patient-results button,
+.patient-switch-header button {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  color: var(--forest);
+  background: transparent;
+  border: 0;
+  border-radius: 0.6rem;
+  text-align: left;
+}
+
+.patient-current {
+  max-width: min(100%, 26rem);
+  padding: 0.65rem 0.9rem;
+  border: 1px solid var(--rule);
+  background: var(--surface);
+}
+
+.patient-current svg {
+  flex: none;
+}
+
+.patient-identity {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 1rem;
+}
+
+.patient-identity > span {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.patient-switch-label {
+  margin-left: auto;
+  padding-left: 0.85rem;
+  border-left: 1px solid var(--line);
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.patient-switcher {
+  width: min(32rem, 94vw);
+  /* Keep the search field stationary as the result list gets shorter. */
+  margin-block-start: clamp(5dvh, 50dvh - 18rem, 24dvh);
+  max-height: min(90dvh, 36rem);
+  padding: clamp(1rem, 4vw, 1.6rem);
+  border: 1px solid var(--rule);
+  border-radius: 1rem;
+  color: var(--forest);
+  background: var(--paper);
+  overscroll-behavior: contain;
+}
+
+.patient-switcher[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.patient-switcher::backdrop {
+  background: rgb(19 44 34 / 42%);
+  touch-action: none;
+}
+
+.patient-switch-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.65rem;
+}
+
+.patient-switch-header h2 {
+  margin: 0;
+  font-size: 1.9rem;
+}
+
+.patient-switch-header button {
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.patient-switcher p {
+  padding: 1rem 0 0.6rem;
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+
+.patient-results {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  max-height: 23rem;
+}
+
+.patient-results button {
+  width: 100%;
+  justify-content: space-between;
+  padding: 0.8rem;
+  min-height: 48px;
+}
+
+.patient-results button:focus-visible {
+  outline-offset: -3px;
+}
+
+.patient-results button[aria-current] {
+  background: var(--sage);
+  font-size: 0.85rem;
+}
+
+.patient-results .patient-more {
+  justify-content: center;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+button.patient-current:hover,
+.patient-switch-header button:hover,
+.patient-results button:hover {
+  background: #e1ead6;
+}
+
+@media (max-width: 600px) {
+  .patient-current {
+    width: 100%;
+    padding: 0.7rem;
+    gap: 0.6rem;
+  }
+
+  .patient-current svg {
+    display: none;
+  }
+
+  .patient-switch-label {
+    max-width: 5rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .patient-switcher[open] {
+    animation: page-arrive 180ms var(--ease-out);
+  }
+}

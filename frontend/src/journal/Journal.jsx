@@ -9,7 +9,8 @@ import Overview from "./Overview.jsx";
 import Workspace from "./Workspace.jsx";
 import Notifications from "./Notifications.jsx";
 import { CareRequests, ConnectPanel } from "./CareConnections.jsx";
-import { selectPatient, useJournalLocation } from "./navigation.js";
+import PatientSwitcher from "./PatientSwitcher.jsx";
+import { useJournalLocation } from "./navigation.js";
 import "./journal.css";
 import "./workspace.css";
 import "./activity.css";
@@ -130,22 +131,10 @@ export default function Journal({ user, onProfileSaved }) {
         : user;
     const journalTab = ["Dashboard", "Medications", "Dose history"].includes(section.title);
     const selector = caregiver && journalTab && members.length > 0 && (
-        <label className="subject-picker">
-            Patient journal
-            <select
-                value={subject.id}
-                onChange={(e) => selectPatient(e.target.value)}
-            >
-                {members.map((person) => (
-                    <option
-                        key={person.id}
-                        value={person.id}
-                    >
-                        {person.name} · {person.email}
-                    </option>
-                ))}
-            </select>
-        </label>
+        <PatientSwitcher
+            patients={members}
+            current={subject}
+        />
     );
     const pending = requests.data?.requests || [];
     const incoming = pending.filter((row) => row.incoming);
