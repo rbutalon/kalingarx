@@ -26,7 +26,7 @@ class ControllerWorkflowTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('email');
         $caregiver->markEmailAsVerified();
         $this->postJson('/api/care-team', ['email' => strtoupper($caregiver->email)])->assertStatus(202);
-        $this->postJson('/api/care-team', ['caregiver_id' => $caregiver->id])->assertStatus(202);
+        $this->postJson('/api/care-team', ['caregiver_id' => $caregiver->id])->assertUnprocessable();
         $this->assertDatabaseCount('care_requests', 1);
         Notification::assertSentToTimes($caregiver, CareRequestReceived::class, 1);
         $this->getJson('/api/care-team/requests')->assertJsonPath('requests.0.name', $caregiver->name)
@@ -42,13 +42,16 @@ class ControllerWorkflowTest extends TestCase
         Notification::fake();
         $caregiver = User::factory()->create(['role' => 'caregiver']);
         $email = 'later@example.test';
-        $this->actingAs($caregiver)->postJson('/api/care-team', ['email' => $email])->assertStatus(202);
-        $requestId = CareRequest::sole()->id;
+        $requestId = CareRequest::create([
+            'caregiver_id' => $caregiver->id,
+            'patient_email' => $email,
+            'from_patient' => false,
+        ])->id;
         Notification::assertNothingSent();
 
         $patient = User::factory()->create(['role' => 'patient', 'email' => $email]);
-        $this->postJson('/api/care-team', ['email' => $email])->assertStatus(202);
-        $this->postJson('/api/care-team', ['email' => $email])->assertStatus(202);
+        $this->actingAs($caregiver)->postJson('/api/care-team', ['email' => $email])->assertStatus(202);
+        $this->postJson('/api/care-team', ['email' => $email])->assertUnprocessable();
         $this->assertDatabaseCount('care_requests', 1);
         $this->assertDatabaseHas('care_requests', ['id' => $requestId, 'patient_id' => $patient->id]);
         Notification::assertSentToTimes($patient, CareRequestReceived::class, 1);

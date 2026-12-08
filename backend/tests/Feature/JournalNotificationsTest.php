@@ -56,7 +56,8 @@ class JournalNotificationsTest extends TestCase
         Notification::fake();
         $this->getJson('/api/notifications')->assertUnauthorized();
         $this->grantAccess();
-        $this->grantAccess();
+        $this->actingAs($this->patient)->postJson('/api/care-team', ['email' => $this->caregiver->email])
+            ->assertUnprocessable()->assertJsonValidationErrors('email');
         $this->schedule();
         $dose = DoseLog::firstOrFail();
         $path = '/api/doses/'.$dose->id;

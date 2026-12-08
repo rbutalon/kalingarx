@@ -120,7 +120,11 @@ export function ConnectPanel({ patient, verified, email, refresh }) {
     }
 
     return (
-        <section className="content-sheet care-connect">
+        <section
+            className="content-sheet care-connect"
+            onInput={() => setNotice("")}
+            onSubmitCapture={() => setNotice("")}
+        >
             <h2>{patient ? "Find a caregiver" : "Connect with a patient"}</h2>
             {patient ? (
                 <CaregiverSearch saved={saved} />
@@ -133,12 +137,8 @@ export function ConnectPanel({ patient, verified, email, refresh }) {
                     <JournalForm
                         url="/care-team"
                         label="Send request"
-                        onSaved={({ unmatched }) =>
-                            saved(
-                                unmatched
-                                    ? "No patient account matches that email. No email was sent."
-                                    : "Request sent. You can check its status in Care team.",
-                            )
+                        onSaved={() =>
+                            saved("Request sent. You can check its status in Care team.")
                         }
                     >
                         <label>

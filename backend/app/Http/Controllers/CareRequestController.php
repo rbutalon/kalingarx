@@ -71,7 +71,7 @@ class CareRequestController extends Controller
         return response()->json($matches)->header('Cache-Control', 'private, no-store');
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(Request $request): Response
     {
         $user = $request->user();
 
@@ -84,34 +84,48 @@ class CareRequestController extends Controller
             $validated = $request->validate(['email' => 'bail|required|string|email|max:255']);
             $email = strtolower($validated['email']);
             $patient = User::where('role', 'patient')->where('email', $email)->first();
+            if (! $patient) {
+                throw ValidationException::withMessages([
+                    'email' => 'No patient account matches this email. Check the address and try again.',
+                ]);
+            }
+
             $caregiver = $user;
         }
 
         DB::transaction(function () use ($caregiver, $patient, $email, $user) {
-            if ($patient && $patient->caregivers()->whereKey($caregiver->id)->exists()) {
-                return;
+            if ($patient->caregivers()->whereKey($caregiver->id)->exists()) {
+                throw ValidationException::withMessages([
+                    'email' => $user->isPatient()
+                        ? 'This caregiver is already on your care team.'
+                        : 'This patient is already connected to you.',
+                ]);
             }
 
             $careRequest = CareRequest::firstOrCreate(
                 ['caregiver_id' => $caregiver->id, 'patient_email' => $email],
-                ['patient_id' => $patient?->id, 'from_patient' => $user->isPatient()],
+                ['patient_id' => $patient->id, 'from_patient' => $user->isPatient()],
             );
-            $shouldNotify = $careRequest->wasRecentlyCreated;
 
-            // a request may have been sent before the patient registered.
-            if (! $careRequest->patient_id && $patient) {
-                $careRequest->update(['patient_id' => $patient->id]);
-                $shouldNotify = true;
+            if (! $careRequest->patient_id) {
+                // Reuse an unmatched request saved before registration was required.
+                $careRequest->update(['patient_id' => $patient->id, 'from_patient' => $user->isPatient()]);
+            } elseif (! $careRequest->wasRecentlyCreated) {
+                throw ValidationException::withMessages([
+                    'email' => $careRequest->isIncomingFor($user)
+                        ? 'You already have a request from this person. Review it in Care team requests.'
+                        : 'You already sent a request to this person. It’s still pending.',
+                ]);
             }
 
             $recipient = $careRequest->from_patient ? $caregiver : $patient;
 
-            if ($shouldNotify && $recipient?->email_alerts) {
+            if ($recipient->email_alerts) {
                 $recipient->notify(new CareRequestReceived($careRequest->id));
             }
         }, 3);
 
-        return response()->json(['unmatched' => $patient === null], 202);
+        return response()->noContent(202);
     }
 
     public function accept(Request $request, int $id): Response

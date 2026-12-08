@@ -45,7 +45,11 @@ class CareConnectionsTest extends TestCase
         $other = User::factory()->create(['role' => 'patient']);
         $journal = '/api/patients/'.$patient->id.'/journal';
         $this->actingAs($carer)->postJson('/api/care-team', ['email' => $patient->email])->assertStatus(202);
-        $this->postJson('/api/care-team', ['email' => $patient->email])->assertStatus(202);
+        $this->postJson('/api/care-team', ['email' => $patient->email])
+            ->assertUnprocessable()->assertJsonValidationErrors('email');
+        $this->actingAs($patient)->postJson('/api/care-team', ['caregiver_id' => $carer->id])
+            ->assertUnprocessable()->assertJsonPath('errors.email.0', 'You already have a request from this person. Review it in Care team requests.');
+        $this->actingAs($carer);
         Notification::assertSentToTimes($patient, CareRequestReceived::class, 1);
         $this->getJson('/api/care-team/requests')->assertJsonPath('requests.0.name', $patient->email)->assertDontSee($patient->name);
         $url = '/api/care-team/requests/'.CareRequest::sole()->id;
@@ -60,16 +64,33 @@ class CareConnectionsTest extends TestCase
         $this->getJson($journal)->assertForbidden();
     }
 
-    public function test_mistyped_address_can_be_canceled_and_patient_invitations_can_be_declined(): void
+    public function test_connected_accounts_cannot_request_access_again(): void
+    {
+        Notification::fake();
+        $patient = User::factory()->create(['role' => 'patient']);
+        $caregiver = User::factory()->create(['role' => 'caregiver']);
+        $patient->caregivers()->attach($caregiver);
+
+        $this->actingAs($caregiver)->postJson('/api/care-team', ['email' => strtoupper($patient->email)])
+            ->assertUnprocessable()->assertJsonPath('errors.email.0', 'This patient is already connected to you.');
+        $this->actingAs($patient)->postJson('/api/care-team', ['caregiver_id' => $caregiver->id])
+            ->assertUnprocessable()->assertJsonValidationErrors('email');
+
+        $this->assertDatabaseCount('care_requests', 0);
+        $this->assertDatabaseCount('caregiver_patient', 1);
+        Notification::assertNothingSent();
+    }
+
+    public function test_unknown_addresses_are_rejected_and_patient_invitations_can_be_declined(): void
     {
         Notification::fake();
         $patient = User::factory()->create(['role' => 'patient']);
         $carer = User::factory()->create(['role' => 'caregiver']);
         $this->actingAs($carer)->postJson('/api/care-team', ['email' => 'typo@example.test'])
-            ->assertStatus(202)->assertJsonPath('unmatched', true);
-        $this->getJson('/api/care-team/requests')->assertJsonPath('requests.0.name', 'typo@example.test')
-            ->assertJsonPath('requests.0.unmatched', true);
-        $this->deleteJson('/api/care-team/requests/'.CareRequest::sole()->id)->assertNoContent();
+            ->assertUnprocessable()->assertJsonValidationErrors('email');
+        $this->postJson('/api/care-team', ['email' => $carer->email])
+            ->assertUnprocessable()->assertJsonValidationErrors('email');
+        $this->assertDatabaseCount('care_requests', 0);
         Notification::assertNothingSent();
         $this->actingAs($patient)->postJson('/api/care-team', ['caregiver_id' => $carer->id])->assertStatus(202);
         $url = '/api/care-team/requests/'.CareRequest::sole()->id;

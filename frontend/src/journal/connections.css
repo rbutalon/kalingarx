@@ -10,6 +10,18 @@
 .care-connect p[role="status"]:not(:empty) {
   margin-top: 0.8rem;
 }
+.care-connect input[aria-invalid="true"] {
+  border-color: #9d2727;
+  background-color: #fff9f6;
+}
+.care-connect .field-error {
+  margin: 0;
+  padding: 0.65rem 0.85rem;
+  border-inline-start: 3px solid #9d2727;
+  border-radius: 0.25rem;
+  background: #fff0eb;
+  color: #86261f;
+}
 .care-connect button,
 .request-sheet button {
   min-height: 48px;

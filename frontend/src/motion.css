@@ -5,11 +5,38 @@
     --control-time: 140ms;
   }
 
-  .home,
-  .spread,
+  .hero-copy,
+  .cover-copy,
   .journal-page,
-  .editor {
-    animation: page-arrive 200ms var(--ease-out);
+  .editor,
+  .connection-choice,
+  .day-review {
+    animation: page-arrive 240ms var(--ease-out);
+  }
+
+  .hero-picture,
+  .account-panel,
+  .overview .agenda-grid {
+    animation: page-arrive 300ms var(--ease-out) 60ms backwards;
+  }
+
+  .care-results li,
+  .request-sheet article,
+  .calendar-agenda > .ledger,
+  .delivery-settings[open] > label,
+  .decision-notice:not(:empty),
+  .care-connect > [role="status"]:not(:empty),
+  .field-error:not(:empty) {
+    animation: menu-arrive 180ms var(--ease-out);
+  }
+
+  .event-icon,
+  .inbox-list li {
+    transition: background-color 220ms ease-out, color 220ms ease-out;
+  }
+
+  .notification-bell > span {
+    animation: badge-arrive 200ms var(--ease-out);
   }
 
   :where(a, button, summary, input, select, textarea, .account-icon, .status) {
@@ -17,12 +44,16 @@
       background-color var(--control-time),
       color var(--control-time),
       border-color var(--control-time),
-      box-shadow var(--control-time);
+      box-shadow var(--control-time),
+      translate var(--control-time) var(--ease-out);
   }
   :is(.primary, .quiet, .action, .button-link, .menu-trigger):active:not(
       :disabled
     ) {
     translate: 0 1px;
+  }
+  .rail-nav svg {
+    transition: translate var(--control-time) var(--ease-out);
   }
   .rail-account summary > svg,
   .text-action svg,
@@ -30,6 +61,16 @@
     transition: transform var(--control-time) var(--ease-out);
   }
   @media (hover: hover) {
+    :is(.primary, .action, .button-link, .journal-shortcuts a):hover:not(:active, :disabled) {
+      translate: 0 -2px;
+      box-shadow: 0 4px 10px rgb(33 76 62 / 14%);
+    }
+    .rail-nav a:hover:not([aria-current]) svg {
+      translate: 2px 0;
+    }
+    .calendar-grid button:hover:not(:disabled, :active) {
+      translate: 0 -1px;
+    }
     .text-action:hover svg,
     .button-link:hover svg {
       transform: translateX(3px);
@@ -84,10 +125,21 @@
   }
 }
 
+@keyframes badge-arrive {
+  from {
+    opacity: 0;
+    scale: 0.8;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
 @keyframes page-arrive {
   from {
     opacity: 0.65;
-    transform: translateY(4px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
