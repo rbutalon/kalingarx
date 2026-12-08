@@ -65,8 +65,10 @@ class CareConnectionsTest extends TestCase
         Notification::fake();
         $patient = User::factory()->create(['role' => 'patient']);
         $carer = User::factory()->create(['role' => 'caregiver']);
-        $this->actingAs($carer)->postJson('/api/care-team', ['email' => 'typo@example.test'])->assertStatus(202);
-        $this->getJson('/api/care-team/requests')->assertJsonPath('requests.0.name', 'typo@example.test');
+        $this->actingAs($carer)->postJson('/api/care-team', ['email' => 'typo@example.test'])
+            ->assertStatus(202)->assertJsonPath('unmatched', true);
+        $this->getJson('/api/care-team/requests')->assertJsonPath('requests.0.name', 'typo@example.test')
+            ->assertJsonPath('requests.0.unmatched', true);
         $this->deleteJson('/api/care-team/requests/'.CareRequest::sole()->id)->assertNoContent();
         Notification::assertNothingSent();
         $this->actingAs($patient)->postJson('/api/care-team', ['caregiver_id' => $carer->id])->assertStatus(202);

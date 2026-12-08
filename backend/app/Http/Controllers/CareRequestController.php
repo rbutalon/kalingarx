@@ -34,6 +34,7 @@ class CareRequestController extends Controller
 
             return [
                 'id' => $careRequest->id,
+                'unmatched' => ! $isPatient && $careRequest->patient_id === null,
                 'incoming' => $careRequest->isIncomingFor($user),
                 'name' => $name,
             ];
@@ -70,7 +71,7 @@ class CareRequestController extends Controller
         return response()->json($matches)->header('Cache-Control', 'private, no-store');
     }
 
-    public function store(Request $request): Response
+    public function store(Request $request): JsonResponse
     {
         $user = $request->user();
 
@@ -110,7 +111,7 @@ class CareRequestController extends Controller
             }
         }, 3);
 
-        return response()->noContent(202);
+        return response()->json(['unmatched' => $patient === null], 202);
     }
 
     public function accept(Request $request, int $id): Response

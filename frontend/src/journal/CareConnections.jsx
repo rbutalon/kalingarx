@@ -133,8 +133,12 @@ export function ConnectPanel({ patient, verified, email, refresh }) {
                     <JournalForm
                         url="/care-team"
                         label="Send request"
-                        onSaved={() =>
-                            saved("Request sent. You can check its status in Care team.")
+                        onSaved={({ unmatched }) =>
+                            saved(
+                                unmatched
+                                    ? "No patient account matches that email. No email was sent."
+                                    : "Request sent. You can check its status in Care team.",
+                            )
                         }
                     >
                         <label>
@@ -189,8 +193,16 @@ export function CareRequests({ entries, patient, onDecision }) {
                               (patient
                                   ? " wants to join your care team"
                                   : " invited you to their care team")
-                            : "Waiting for " + entry.name}
+                            : entry.unmatched
+                              ? entry.name
+                              : "Waiting for " + entry.name}
                     </h3>
+                    {entry.unmatched && (
+                        <p className="field-error">
+                            No patient account matches this email. Check the spelling. If it’s
+                            wrong, cancel this request and try again.
+                        </p>
+                    )}
                     {entry.incoming && (
                         <p>
                             {patient
